@@ -10,7 +10,7 @@ Központi tudástár a ZH-hoz. **Mindenkinek saját utasításfájlja van**, fel
 | **B** | **[B – LXC-k, SSH, Ansible](docs/B-lxc-ssh-ansible.md)** | golden LXC → 6 klón · SSH kulcsok, ProxyJump, TCP wrappers (F3) · Ansible (F4) · agentek telepítése |
 | **C** | **[C – Monitorozás](docs/C-monitoring.md)** | Wazuh VM + Docker · Zabbix Server · Zabbix hostok kézzel · Wazuh agentek (F5) |
 
-**Közös, mindenki olvassa:** [00 – Közös](docs/00-kozos.md) (szabályok, első 3 perc, **jelek**, idővonal, IP-tábla) · a végén [90 – Ellenőrzés és bemutatás](docs/90-ellenorzes.md).
+**Közös, mindenki olvassa:** [00 – Közös](docs/00-kozos.md) (szabályok, első 3 perc, **jelek**, idővonal, IP-tábla) · a végén [90 – Ellenőrzés és bemutatás](docs/90-ellenorzes.md) · ha a ZH eltér a gyakorlótól: [95 – Kurzusanyag és korábbi ZH-k](docs/95-korabbi-zh-k.md).
 
 ## A feladat
 
@@ -40,11 +40,13 @@ docs/A-halozat.md          # A saját fájlja
 docs/B-lxc-ssh-ansible.md  # B saját fájlja
 docs/C-monitoring.md       # C saját fájlja
 docs/90-ellenorzes.md      # közös végső ellenőrzés + bemutatás
+docs/95-korabbi-zh-k.md    # a kurzus 2026-os anyagai + korábbi ZH-k mintái, gyors átalakítási receptek
 docs/feladat.png           # a feladatlap
 lxc/golden-bootstrap.sh    # B: golden LXC (csomagok, student + sudo, SSH host kulcs újragenerálás)
 lxc/zabbix-server.sh       # C: Zabbix 7.0 LTS + MariaDB + Apache (varázsló nélkül)
 vm/wazuh-docker.sh         # C: Docker + wazuh-docker single-node + /root/wazuh-netswitch.sh
 ansible/                   # B: site.yml (F4), hardening.yml (F3), monitoring.yml (F5) + inventory
+ansible/extra/             # korábbi ZH-minták: user.yml, authkey.yml, pkg.yml (paraméteres)
 tests/verify.sh            # B: PASS/FAIL ellenőrzés az Ansible masterről
 ```
 

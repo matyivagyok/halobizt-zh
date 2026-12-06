@@ -32,7 +32,9 @@ Ezt **mindenki** olvassa el. Utána **csak a saját fájlodat** kövesd:
 | B | Melyik storage-ra mehetnek a lemezek, mennyi a szabad hely? Szabadok-e a 111–141 és a 900-as ID-k? | Datacenter → Storage · bal oldali fa |
 | C | Megvan-e a Management VM (ID, bridge)? Van-e a 121-es ID és 50 GB hely a Wazuh-nak? Megvan-e már az Ubuntu Server 24.04 ISO a storage-on? | bal oldali fa · Storage → ISO Images |
 
-Ha az R1 LAN bridge-e **nem** `vmbr1`, mindenki fejben cserélje ki a saját fájljában.
+Ha az R1 LAN bridge-e **nem** `vmbr1`, vagy A egy meglévő, accounthoz tartozó bridge-et használ `vmbr2` helyett, mindenki fejben cserélje ki a saját fájljában.
+
+> **A valódi ZH eltérhet ettől a gyakorló feladattól** (a korábbi ZH-k más IP-sémát, DHCP-foglalást és más tűzfalszabályokat kértek). Ha eltér, nézd meg: [95 – Kurzusanyag és korábbi ZH-k](95-korabbi-zh-k.md).
 
 ## Jelek – ki kinek szól
 

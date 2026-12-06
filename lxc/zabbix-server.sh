@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Zabbix Server 7.0 LTS + MariaDB + Apache frontend, Ubuntu 24.04 (vagy Debian 12/13) LXC-ben.
+# Zabbix Server 7.0 LTS + MySQL + Apache frontend, Ubuntu 24.04 (vagy Debian 12/13) LXC-ben.
+# A kurzus zabbix.txt-jének lépései (https://arato.inf.unideb.hu/bertok.csanad/zabbix.txt), automatizálva.
 # Futtatás: a Zabbix CT KONZOLJÁBAN (Proxmox GUI), rootként:
 #   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/zabbix-server.sh | bash
 set -euo pipefail
@@ -17,10 +18,10 @@ apt-get update -q
 
 echo "[zabbix] csomagok"
 apt-get install -y -q zabbix-server-mysql zabbix-frontend-php zabbix-apache-conf \
-  zabbix-sql-scripts zabbix-agent zabbix-get mariadb-server locales
+  zabbix-sql-scripts zabbix-agent zabbix-get mysql-server locales
 [ -f /etc/locale.gen ] && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen en_US.UTF-8 >/dev/null 2>&1 || locale-gen >/dev/null
-systemctl enable --now mariadb
+systemctl enable --now mysql
 
 if ! mysql -uroot -e 'use zabbix' 2>/dev/null; then
   echo "[zabbix] adatbázis"

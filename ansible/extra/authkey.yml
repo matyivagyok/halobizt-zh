@@ -1,0 +1,14 @@
+# Korábbi ZH-minta: a MASTER-en lévő /home/<user>/.ssh/*.pub kulcs bemásolása a klienseken
+# ugyanazon user authorized_keys-ébe (ha nincs, létrehozza; ha van, hozzáfűzi).
+#   ansible-playbook extra/authkey.yml -e user=judit
+- name: Publikus kulcs masolasa parameterben megadott usernek
+  hosts: all
+  become: true
+  vars:
+    pubkey_path: "/home/{{ user }}/.ssh/id_ed25519.pub"
+  tasks:
+    - name: authorized_key (letrehoz vagy hozzafuz)
+      ansible.posix.authorized_key:
+        user: "{{ user }}"
+        key: "{{ lookup('ansible.builtin.file', pubkey_path) }}"
+        state: present

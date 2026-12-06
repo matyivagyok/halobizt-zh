@@ -72,7 +72,7 @@ Gépenként:
 | VMID | Hostname | VLAN Tag | IPv4/CIDR | Gateway | RAM |
 |---|---|---|---|---|---|
 | 111 | ansible | 10 | 10.0.10.10/24 | 10.0.10.1 | 1024 |
-| 120 | zabbix | 20 | 10.0.20.10/24 | 10.0.20.1 | **2048** |
+| 120 | zabbix | 20 | 10.0.20.10/24 | 10.0.20.1 | **3072** |
 | 130 | server1 | 30 | 10.0.30.10/24 | 10.0.30.1 | 1024 |
 | 131 | server2 | 30 | 10.0.30.20/24 | 10.0.30.1 | 1024 |
 | 140 | bastion | 40 | 10.0.40.10/24 | 10.0.40.1 | 512 |
@@ -136,7 +136,7 @@ ssh server1 hostname
 
 A jelszó minden kérésre `student`. Szerverenként kétszer is kérheti: a bastionhoz és a szerverhez.
 
-ProxyJump-nál a TCP kapcsolat a **Bastion IP-jéről** indul, ezért a TCP wrappers átengedi. A Teszt kulcsa ezért kell a Bastionra és mindkét szerverre is.
+Ez ugyanaz a felépítés, mint a kurzus [`bastion.pdf`](https://arato.inf.unideb.hu/bertok.csanad/bastion.pdf)-jében. ProxyJump-nál a TCP kapcsolat a **Bastion IP-jéről** indul, ezért a TCP wrappers átengedi. A Teszt kulcsa ezért kell a Bastionra és mindkét szerverre is.
 
 ## 9. Ansible + playbookok – 2 perc
 
@@ -151,7 +151,7 @@ ls
 ansible all -m ping
 ```
 
-Az `ls` kimenete: `ansible.cfg  group_vars  hardening.yml  inventory.ini  monitoring.yml  site.yml`. A pingre 3× SUCCESS kell.
+Az `ls` kimenete: `ansible.cfg  extra  group_vars  hardening.yml  inventory.ini  monitoring.yml  site.yml`. Az `extra/` a korábbi ZH-k paraméteres playbookjait tartalmazza, lásd [95](95-korabbi-zh-k.md). A pingre 3× SUCCESS kell.
 
 ## 10. F4 – site.yml – 3 perc
 
@@ -173,7 +173,7 @@ ansible-playbook hardening.yml
 
 | Mit csinál | Hol |
 |---|---|
-| `sshd_config.d/00-keyonly.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PubkeyAuthentication yes` → `sshd -t` → restart | Bastion, Server1, Server2 |
+| `sshd_config.d/00-keyonly.conf`: `PermitRootLogin no`, `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PubkeyAuthentication yes` → `sshd -t` → restart | Bastion, Server1, Server2 |
 | `/etc/hosts.allow`: `sshd, sshd-session: 10.0.40.10, 10.0.10.10` | Server1, Server2 |
 | `/etc/hosts.deny`: `sshd, sshd-session: ALL` | Server1, Server2 |
 
@@ -193,7 +193,7 @@ ssh -o PubkeyAuthentication=no bastion        # Permission denied (publickey) ->
 echo "sshd, sshd-session: 10.0.40.10, 10.0.10.10" > /etc/hosts.allow
 echo "sshd, sshd-session: ALL" > /etc/hosts.deny
 # Bastion, Server1, Server2 konzol (root) – csak ha a kulcs már működik!
-printf 'PubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
+printf 'PubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
 mkdir -p /run/sshd && sshd -t && systemctl restart ssh
 ```
 </details>

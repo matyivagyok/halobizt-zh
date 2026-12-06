@@ -1,0 +1,15 @@
+# Korábbi ZH-minta: csomagadatbázis frissítése, majd egy csomag telepítése VAGY törlése paraméterből.
+#   ansible-playbook extra/pkg.yml -e csomag=htop -e allapot=present
+#   ansible-playbook extra/pkg.yml -e csomag=htop -e allapot=absent
+- name: Csomag telepitese vagy torlese
+  hosts: all
+  become: true
+  tasks:
+    - name: apt update
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: "{{ csomag }} -> {{ allapot }}"
+      ansible.builtin.apt:
+        name: "{{ csomag }}"
+        state: "{{ allapot }}"

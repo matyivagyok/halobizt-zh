@@ -8,9 +8,11 @@
 
 ---
 
-## 1. LAN bridge: vmbr2 – 1 perc
+## 1. LAN bridge – 1 perc
 
-Node → System → **Network** → **Create → Linux Bridge**:
+**Előbb nézd meg:** Node → System → **Network**. A kurzus alapállapotában minden student accountnak saját bridge-e van, a **Comment** oszlopban a neveddel/accountoddal ([`halozat_rendszerbizt.png`](https://arato.inf.unideb.hu/bertok.csanad/halozat_rendszerbizt.png)). Ha van ilyen, **azt használd LAN/trunk bridge-nek** a `vmbr2` helyett (Edit → *VLAN aware ✓*), és a nevét mondd meg B-nek és C-nek.
+
+Ha nincs, hozz létre egyet: Node → System → **Network** → **Create → Linux Bridge**:
 - Name: `vmbr2`
 - IPv4, Gateway, Bridge ports: **üres**
 - **VLAN aware: ✓**

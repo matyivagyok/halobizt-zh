@@ -1,0 +1,20 @@
+# Korábbi ZH-minta: user létrehozása paraméterként megadott névvel és jelszóval, sudo joggal.
+#   ansible-playbook extra/user.yml -e user=judit -e jelszo=alma            (minden hostra)
+#   ansible-playbook extra/user.yml -e user=judit -e jelszo=alma -l webservers
+- name: User letrehozasa parameterbol
+  hosts: all
+  become: true
+  tasks:
+    - name: Parameterek ellenorzese
+      ansible.builtin.assert:
+        that: [user is defined, jelszo is defined]
+        fail_msg: "Hasznalat: -e user=NEV -e jelszo=JELSZO"
+
+    - name: "User: {{ user }} (bash, sudo csoport)"
+      ansible.builtin.user:
+        name: "{{ user }}"
+        password: "{{ jelszo | password_hash('sha512') }}"
+        shell: /bin/bash
+        create_home: true
+        groups: sudo
+        append: true

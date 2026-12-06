@@ -14,7 +14,7 @@
           PubkeyAuthentication yes
           PasswordAuthentication no
           KbdInteractiveAuthentication no
-          PermitRootLogin prohibit-password
+          PermitRootLogin no
       notify: Restart ssh
 
     - name: /run/sshd (Ubuntu 24.04 socket-aktivált ssh mellett hiányozhat, enélkül az sshd -t hibát ad)

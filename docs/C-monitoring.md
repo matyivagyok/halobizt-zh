@@ -32,7 +32,7 @@ A Wazuh Docker image-ek letöltése a ZH leghosszabb lépése, **ezzel kezdj**.
 | System | alapértelmezett |
 | Disks | SCSI, **50 GB** |
 | CPU | **4** core, Type `host` |
-| Memory | **8192** MB |
+| Memory | **8192** MB (ha a host kevés RAM-mal bírja: minimum 6144) |
 | Network | Bridge **`vmbr1`** (ideiglenesen, itt már van internet), VirtIO |
 | Confirm | **Start after created ✓** |
 
@@ -92,7 +92,7 @@ curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/za
 
 Akkor jó, ha a végén ezt írja: `[zabbix] OK – http://10.0.20.10/zabbix`.
 
-A script a Zabbix 7.0 LTS-t telepíti MariaDB-vel és Apache-csal. Létrehozza a DB-t (jelszó `student`), importálja a sémát (1–3 perc), és előre kitölti a frontend konfigot, így nincs varázsló.
+A script a kurzus [`zabbix.txt`](https://arato.inf.unideb.hu/bertok.csanad/zabbix.txt)-jének lépéseit csinálja meg automatikusan: Zabbix 7.0 LTS, Ubuntu 24.04, MySQL és Apache. Létrehozza a DB-t (jelszó `student`), importálja a sémát (1–3 perc), és előre kitölti a frontend konfigot, így nincs varázsló.
 
 <details><summary>Kézi tartalék</summary>
 
@@ -165,5 +165,5 @@ zabbix_get -s 10.0.30.20 -k agent.ping     # 1
 | A netswitch után nincs háló | jó a VLAN tag (20)? Megvolt a [JEL 1]? `ip a`, `ip r` |
 | A Zabbix script hibát ad a repónál | van internet a CT-ben? (`ping 1.1.1.1`) · [JEL 1]/[JEL 2] megvolt? |
 | A Zabbix frontend hibát ír | `rm /etc/zabbix/web/zabbix.conf.php` → varázsló (DB jelszó: student) |
-| A ZBX piros | Host name ≠ agent Hostname, vagy rossz IP/port · `zabbix_get` a Zabbix CT-ből |
+| A ZBX piros | Host name ≠ agent Hostname, vagy rossz IP/port · `zabbix_get` a Zabbix CT-ből. A kurzus `zabbix_agent.txt`-je **nem** állítja be a `Server=` sort (alapból 127.0.0.1), így kézi telepítésnél mindenképp: `Server=10.0.20.10` a `/etc/zabbix/zabbix_agentd.conf`-ban, majd restart. A `monitoring.yml` ezt beállítja. |
 | A Wazuh agent nem Active | B: `monitoring.yml` lefutott? A Server1-en: `tail /var/ossec/logs/ossec.log` · az agent nem lehet újabb a managernél |

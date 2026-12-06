@@ -2,6 +2,8 @@
 
 [← 00 Közös](00-kozos.md)
 
+> **Tartalék oldal.** A ZH 1:1 a [feladatlap](feladat.png) lesz, változtatás nélkül, ezért erre elvileg nincs szükség. Csak akkor nyisd meg, ha a helyszínen mégis eltér valami.
+
 Ez az oldal két dolgot gyűjt össze. Egyrészt az oktató 2026-ban módosított, a ZH szempontjából releváns fájljait (<https://arato.inf.unideb.hu/bertok.csanad/>), és hogy mit vettünk át belőlük. Másrészt a tavaszi ZH-k mintáit, és hogy egy-egy eltérésnél mit kell gyorsan átírni.
 
 ## A kurzus 2026-os, releváns fájljai

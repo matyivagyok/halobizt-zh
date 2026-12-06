@@ -34,7 +34,7 @@ Ezt **mindenki** olvassa el. Utána **csak a saját fájlodat** kövesd:
 
 Ha az R1 LAN bridge-e **nem** `vmbr1`, vagy A egy meglévő, accounthoz tartozó bridge-et használ `vmbr2` helyett, mindenki fejben cserélje ki a saját fájljában.
 
-> **A valódi ZH eltérhet ettől a gyakorló feladattól** (a korábbi ZH-k más IP-sémát, DHCP-foglalást és más tűzfalszabályokat kértek). Ha eltér, nézd meg: [95 – Kurzusanyag és korábbi ZH-k](95-korabbi-zh-k.md).
+> **A ZH 1:1 a [feladatlap](feladat.png) lesz**, változtatás nélkül. A [95 – Kurzusanyag és korábbi ZH-k](95-korabbi-zh-k.md) csak tartalék arra az esetre, ha egy részlet mégis eltérne.
 
 ## Jelek – ki kinek szól
 

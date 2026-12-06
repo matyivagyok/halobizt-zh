@@ -10,9 +10,9 @@ Központi tudástár a ZH-hoz. **Mindenkinek saját utasításfájlja van**, fel
 | **B** | **[B – LXC-k, SSH, Ansible](docs/B-lxc-ssh-ansible.md)** | golden LXC → 6 klón · SSH kulcsok, ProxyJump, TCP wrappers (F3) · Ansible (F4) · agentek telepítése |
 | **C** | **[C – Monitorozás](docs/C-monitoring.md)** | Wazuh VM + Docker · Zabbix Server · Zabbix hostok kézzel · Wazuh agentek (F5) |
 
-**Közös, mindenki olvassa:** [00 – Közös](docs/00-kozos.md) (szabályok, első 3 perc, **jelek**, idővonal, IP-tábla) · a végén [90 – Ellenőrzés és bemutatás](docs/90-ellenorzes.md) · ha a ZH eltér a gyakorlótól: [95 – Kurzusanyag és korábbi ZH-k](docs/95-korabbi-zh-k.md).
+**Közös, mindenki olvassa:** [00 – Közös](docs/00-kozos.md) (szabályok, első 3 perc, **jelek**, idővonal, IP-tábla) · a végén [90 – Ellenőrzés és bemutatás](docs/90-ellenorzes.md) · tartalék, ha mégis eltérne valami: [95 – Kurzusanyag és korábbi ZH-k](docs/95-korabbi-zh-k.md).
 
-## A feladat
+## A feladat – a ZH 1:1 ez lesz
 
 ![A ZH feladatlapja](docs/feladat.png)
 

@@ -2,45 +2,37 @@
 
 [← 90 Ellenőrzés](90-ellenorzes.md) · [README](../README.md)
 
+A Proxmoxon nincs root: minden gépbe a **GUI konzolon** lépsz be (`root` / `student`), ez akkor is működik, ha a hálózat vagy az SSH rossz.
+
 ## Gyakori hibák
 
 | Tünet | Valószínű ok | Megoldás |
 |---|---|---|
-| A golden CT nem éri el a netet | rossz `WAN_BR` / `GOLDEN_TEMP_IP` / `TEMP_GW`, vagy az IP foglalt | `config.env` javítása, `pct destroy 900`, újrafuttatás |
-| A klónoknak nincs gateway-ük | az OPNsense-ben nincs VLAN / IP / pass szabály, vagy a `vmbr2` nem VLAN-aware | [F1](F1-opnsense-halozat.md) E–G, `ip -d link show vmbr2` |
+| Nem lehet bridge-et létrehozni | nincs `Sys.Modify` jog a node-on | kérdezd az oktatót, van-e kész LAN/VLAN bridge |
+| A golden CT nem éri el a netet | rossz bridge (nem az R1-é), foglalt 192.168.1.201, rossz gateway | CT → Network → Edit; `ping 192.168.1.1` a konzolon |
+| `curl: command not found` a golden CT-ben | a template-ben nincs curl | `apt-get update && apt-get install -y curl` (benne van a doksi sorában) |
+| A klónoknak nincs gateway-ük | az OPNsense-ben nincs VLAN / IP / pass szabály, a `vmbr2` nem VLAN-aware, vagy rossz a VLAN tag | [F1](F1-opnsense-halozat.md) E–G; CT → Network ellenőrzése |
 | Van gateway, de nincs internet | WAN gateway, Outbound NAT, *Block private networks* a WAN-on | [F1](F1-opnsense-halozat.md) C és E/4 |
-| `pct clone` hiba | a storage nem tud linked clone-t | `CLONE_FULL=1` a `config.env`-ben |
-| A Teszt nem 10.0.40.50-et kap | a Dnsmasq Host bejegyzés MAC-je eltér | `pct config 141 \| grep net0` → MAC összevetése az OPNsense-ben |
-| `ansible ping` UNREACHABLE | nem futott le a `40-ssh-keys.sh`, vagy rossz a hálózat | `proxmox/40-ssh-keys.sh` újra; a Teszt `ssh server1` megy? |
-| `ansible ping` permission denied a hardening után | a kulcs nincs bent, a jelszó pedig már tiltva | `pct enter <id>` → `/home/student/.ssh/authorized_keys` |
+| Linked clone nem engedélyezett | jogosultság vagy storage | Full Clone, vagy Create CT + `golden-bootstrap.sh` |
+| A Teszt nem 10.0.40.50-et kap | a Dnsmasq Host MAC-je eltér a CT MAC-jétől | CT 141 → Network → MAC összevetése az OPNsense Hosts bejegyzéssel; Teszt konzol: `dhclient -r && dhclient` vagy reboot |
+| `ssh-copy-id` a Tesztről nem megy a szerverre | a bastionon még nincs bent a kulcs | előbb `ssh-copy-id bastion`, utána `server1` / `server2` |
+| `ansible ping` UNREACHABLE | a kulcs nincs bent, vagy a hálózat rossz | Ansible masteren: `ssh student@10.0.30.10` – kér jelszót? → `ssh-copy-id` újra |
+| `ansible ping` permission denied a hardening után | a kulcs nincs bent, a jelszó pedig már tiltva | a cél konzolján: `rm /etc/ssh/sshd_config.d/00-keyonly.conf && systemctl restart ssh`, kulcs másolása, majd `hardening.yml` újra |
 | `useradd: group operator exists` | Debianon létezik az `operator` csoport | a `site.yml` már kezeli (`group: operator`) |
 | A Zabbix frontend hibát ír | az előre kitöltött `zabbix.conf.php` nem stimmel | `rm /etc/zabbix/web/zabbix.conf.php`, majd varázsló (DB jelszó: student) |
-| Az agent ZBX piros | `Hostname` ≠ Host name a UI-ban, vagy rossz IP/port | `grep ^Hostname /etc/zabbix/zabbix_agentd.conf`; `zabbix_get -s IP -k agent.ping` |
-| A Wazuh dashboard nem jön fel | kevés RAM, a `vm.max_map_count`, vagy még indul | `docker compose ps`, `docker compose logs wazuh.indexer`; min. 8 GB RAM |
+| Az agent ZBX piros | `Hostname` ≠ Host name a UI-ban, vagy rossz IP/port | `grep ^Hostname /etc/zabbix/zabbix_agentd.conf`; `zabbix_get -s IP -k agent.ping` a Zabbix CT-ből |
+| A Wazuh dashboard nem jön fel | kevés RAM, a `vm.max_map_count`, vagy még indul | `cd /root/wazuh-docker/single-node && docker compose ps && docker compose logs wazuh.indexer`; min. 8 GB RAM |
 | A Wazuh agent nem Active | verzióeltérés (az agent nem lehet újabb), vagy rossz manager cím | `/var/ossec/logs/ossec.log`; `grep -A2 '<server>' /var/ossec/etc/ossec.conf` |
-| A Wazuh VM-nek nincs hálója a költözés után | elmaradt a `wazuh-netswitch.sh` | VM konzol: `sudo bash /root/wazuh-netswitch.sh` |
+| A Wazuh VM-nek nincs hálója a költözés után | elmaradt a netswitch, vagy rossz a VLAN tag | VM konzol: `bash /root/wazuh-netswitch.sh`; GUI: Network Device vmbr2 / tag 20 |
+| A Debian telepítő nem talál mirrort | a vmbr1-en nincs DHCP / rossz kézi IP | kézi hálózat: 192.168.1.202/24, gw 192.168.1.1, DNS 1.1.1.1 |
 
 ## Nincs Management VM
 
-Ha mégsem kaptok Management VM-et, a webes felületeket (OPNsense, Zabbix, Wazuh) a saját gépetekről, SSH-alagúton értek el. Ehhez a Proxmox host ideiglenes IP-t kap az OPNsense LAN-ján (reboot után eltűnik):
-
-```bash
-# Proxmox host shell
-ip addr add 10.0.0.2/24 dev vmbr2
-ip route add 10.0.0.0/16 via 10.0.0.1          # a VLAN-ok az OPNsense-en át
-
-# a saját gépről
-ssh -L 8443:10.0.0.1:443 -L 8080:10.0.20.10:80 -L 9443:10.0.20.20:443 root@<proxmox-ip>
-```
-
-Böngészőben:
-- https://127.0.0.1:8443 → OPNsense
-- http://127.0.0.1:8080/zabbix → Zabbix
-- https://127.0.0.1:9443 → Wazuh
-
-Az OPNsense LAN-ján alapból van „allow any” szabály, a VLAN-okon pedig a saját pass szabályaink engedik a forgalmat.
+A host root nélkül nem lehet SSH-alagutat építeni a Proxmoxon át. Ilyenkor:
+- Kérdezd az oktatót: a feladatlap szerint a Management VM biztosított.
+- Átmenetileg az OPNsense alapjait (WAN, LAN, IP-k) a konzol menüből be lehet állítani ([F1](F1-opnsense-halozat.md) C), a többihez viszont kell egy böngésző a LAN-on vagy egy VLAN-ban.
 
 ## Utolsó mentsvár
 
-- Minden LXC-be be lehet lépni a Proxmox shellből: `pct enter <VMID>`.
-- Egy LXC újrahúzása 1 perc: `pct stop <id> && pct destroy <id>`, majd `proxmox/20-clone-lxcs.sh` (a meglévőket kihagyja). Utána a `40-ssh-keys.sh` és az érintett playbook újra.
+- Egy LXC újrahúzása kb. 2 perc: CT → Stop → More → **Remove**, majd újra Clone a 900-ból + hálózat ([10 / 4](10-proxmox-alap.md)). Utána a kulcsok ([F3](F3-ssh-bastion.md)) és az érintett playbook újra.
+- Ha egy script félúton megállt: a scriptek újrafuttathatók, a már kész lépéseket átugorják vagy felülírják.

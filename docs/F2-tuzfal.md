@@ -24,7 +24,7 @@ Mindkét tiltás a **VLAN40** interfészre kerül, az F1-ben felvett pass szabá
 → **Apply changes**.
 
 - **Reject vagy Block?** A *Reject* azonnal „Connection refused”-ot ad, a *Block* csak időtúllépést. Mindkettő helyes, a Reject gyorsabban tesztelhető.
-- **Miért 10.0.40.50?** A Teszt DHCP-foglalással mindig ezt a címet kapja (F1 F/3). Ha a Teszt mégis más címet kapott, ehhez a címhez igazítsd a 2. szabályt (`pct exec 141 -- hostname -I`).
+- **Miért 10.0.40.50?** A Teszt DHCP-foglalással mindig ezt a címet kapja (F1 F/3). Ha a Teszt mégis más címet kapott (Teszt konzol: `hostname -I`), ehhez a címhez igazítsd a 2. szabályt.
 - A **Log** pipa miatt a tiltás látszik itt: Firewall → Log Files → **Live View**. Ezt bemutatáskor is érdemes megmutatni.
 
 ## Tesztelés (a feladat szerint nc-vel)
@@ -39,6 +39,6 @@ Az LXC-ken már fent van a `netcat-traditional` (golden template), itt a `-lvp` 
 | 4 | Ansible: `nc -lvp 9000` | Bastion: `nc -nv -w3 10.0.10.10 9000` | sikeres (csak a Teszt tiltott) |
 | 5 | Server1: `nc -lvp 10000` | Teszt: `nc -nv -w3 10.0.30.10 10000` | sikeres (a tiltás csak a VLAN20 felé szól) |
 
-Két Proxmox shell lapon: `pct enter 120` (Zabbix) és `pct enter 140` (Bastion) és így tovább. Sikeres kapcsolódáskor a kliens oldalon `open` jelenik meg, és a begépelt szöveg átmegy a másik oldalra.
+Két böngészőfülön nyisd meg a két CT konzolját (Proxmox GUI → CT → Console), pl. a Zabbixét (120) és a Bastionét (140). Sikeres kapcsolódáskor a kliens oldalon `open` jelenik meg, és a begépelt szöveg átmegy a másik oldalra.
 
-**Automatikusan:** a `tests/verify.sh` *02 Tűzfal* blokkja mind a 4 fő esetet lefuttatja.
+Ezeket kézzel kell lefuttatni, mert a feladat is nc-t kér, és a listener a nem menedzselt gépeken (Zabbix, Ansible) fut. Bemutatáskor élőben mutasd meg.

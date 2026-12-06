@@ -8,31 +8,30 @@
 - A Teszt gépen SSH config: az `ssh server1` és `ssh server2` parancs a Bastionon át menjen (ProxyJump).
 - A szükséges gépeken legyen `student` felhasználó, a menedzselt gépeken az Ansible számára sudo jog.
 
-**Felelős: B.** Sorrend: **kulcsok → Ansible ping → TCP wrappers + kulcs-only**. A jelszót csak a legvégén tiltjuk.
+**Felelős: B.**
 
-## 1. Kulcsok, sudo, Teszt SSH config – 1 perc
+**Sorrend:** kulcsok → Ansible ping → TCP wrappers + kulcs-only. A jelszót csak a legvégén tiltjuk.
 
-Proxmox shell:
+A `student` user (jelszó `student`) és a sudo jog a golden template-ből már minden LXC-n megvan ([10 / 3](10-proxmox-alap.md)).
+
+## 1. Kulcsok az Ansible masteren – 1 perc
+
+Ansible master (111) konzol → `root` / `student` → `su - student`:
 
 ```bash
-proxmox/40-ssh-keys.sh
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+for h in 10.0.30.10 10.0.30.20 10.0.40.10; do ssh-copy-id -o StrictHostKeyChecking=accept-new student@$h; done
+# 3x jelszó: student
+ssh student@10.0.30.10 hostname        # jelszó nélkül kell kiírnia: server1
 ```
 
-A script lépései:
+## 2. Teszt: SSH config + kulcsok – 2 perc
 
-| Lépés | Hol |
-|---|---|
-| `ed25519` kulcspár a `student` usernek | Ansible master, Teszt |
-| Mindkét publikus kulcs bekerül az `authorized_keys`-be | Server1, Server2, Bastion |
-| `student ALL=(ALL) NOPASSWD:ALL` (`/etc/sudoers.d/student`) | Server1, Server2, Bastion |
-| `~/.ssh/config` ProxyJump-pal (lent) | Teszt |
-| Próba: `ssh server1 hostname` | Teszt |
+Teszt (141) konzol → `root` / `student` → `su - student`, majd illeszd be egyben:
 
-A `student` user minden LXC-n megvan a golden template-ből.
-
-**A Teszt `~/.ssh/config` fájlja:**
-
-```
+```bash
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+cat > ~/.ssh/config <<'EOF'
 Host *
     StrictHostKeyChecking accept-new
     IdentityFile ~/.ssh/id_ed25519
@@ -48,13 +47,20 @@ Host server1
 Host server2
     HostName 10.0.30.20
     ProxyJump bastion
+EOF
+chmod 600 ~/.ssh/config
+ssh-copy-id bastion
+ssh-copy-id server1
+ssh-copy-id server2
 ```
 
-ProxyJump-nál a TCP kapcsolat a szerver felé a **Bastion IP-jéről** indul, ezért a TCP wrappers átengedi. A hitelesítés viszont a **Teszt kulcsával** történik, így a Teszt publikus kulcsának a Bastionon és mindkét szerveren is bent kell lennie.
+A jelszó minden kérésre `student`. A `server1`/`server2` másolásakor kétszer kérheti: egyszer a bastionhoz, egyszer a szerverhez.
 
-## 2. TCP wrappers + kulcs-only SSH – Ansible playbookkal
+ProxyJump-nál a TCP kapcsolat a szerver felé a **Bastion IP-jéről** indul, ezért a TCP wrappers átengedi. A hitelesítés viszont a **Teszt kulcsával** történik, így a Teszt publikus kulcsának a Bastionon és mindkét szerveren is bent kell lennie. Ezt csinálja a fenti `ssh-copy-id`, ami a configon keresztül szintén a bastionon át megy.
 
-Az [F4](F4-ansible.md) után, amikor az `ansible all -m ping` már kulccsal megy, az Ansible masteren:
+## 3. TCP wrappers + kulcs-only SSH – Ansible playbookkal
+
+Az [F4](F4-ansible.md) után, amikor az `ansible all -m ping` már kulccsal megy, az Ansible masteren (student, `~/ansible`):
 
 ```bash
 ansible-playbook hardening.yml
@@ -71,14 +77,14 @@ ansible-playbook hardening.yml
 - **`sshd-session`:** az OpenSSH 9.8+ ezen a démonnéven is ellenőriz. A Debian OpenSSH ma is tartalmazza a TCP wrappers patch-et.
 - A `hosts.allow` és `hosts.deny` fájlokat az sshd minden kapcsolatnál újraolvassa, ezért nem kell restart.
 
-## Kézi tartalék
+## Kézi tartalék (ha az Ansible nem megy)
 
 ```bash
-# Server1, Server2 (rootként, pct enter 130 / 131)
+# Server1, Server2 konzol (root)
 echo "sshd, sshd-session: 10.0.40.10, 10.0.10.10" > /etc/hosts.allow
 echo "sshd, sshd-session: ALL" > /etc/hosts.deny
 
-# Bastion, Server1, Server2 – CSAK ha a kulcsos belépés már működik!
+# Bastion, Server1, Server2 konzol (root) – CSAK ha a kulcsos belépés már működik!
 cat > /etc/ssh/sshd_config.d/00-keyonly.conf <<'EOF'
 PubkeyAuthentication yes
 PasswordAuthentication no
@@ -86,15 +92,9 @@ KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 EOF
 sshd -t && systemctl restart ssh
-
-# Kulcsok kézzel (Ansible masteren, student userként; jelszó: student)
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-for h in 10.0.30.10 10.0.30.20 10.0.40.10; do ssh-copy-id student@$h; done
-# Teszten, student userként, a fenti ~/.ssh/config után:
-ssh-copy-id bastion && ssh-copy-id server1 && ssh-copy-id server2
 ```
 
-Ha kizártad magad: `pct enter <VMID>` a Proxmox shellből mindig működik.
+Ha kizártad magad: a Proxmox GUI konzolja (`root` / `student`) mindig működik, mert nem SSH-n megy.
 
 ## Ellenőrzés
 
@@ -102,7 +102,7 @@ Ha kizártad magad: `pct enter <VMID>` a Proxmox shellből mindig működik.
 |---|---|---|
 | `ssh server1 hostname` / `ssh server2 hostname` | Teszt (student) | jelszó nélkül kiírja a hostnevet |
 | `ssh student@10.0.30.10` | Teszt (közvetlenül) | `kex_exchange_identification: ... Connection reset` (TCP wrappers) |
-| `ssh -o PubkeyAuthentication=no student@10.0.40.10` | Teszt | `Permission denied (publickey)` |
+| `ssh -o PubkeyAuthentication=no bastion` | Teszt | `Permission denied (publickey)` |
 | `sshd -T \| grep -i passwordauthentication` | Bastion, Server1, Server2 | `passwordauthentication no` |
 
-Automatikusan: `tests/verify.sh` → *03 SSH és bastion* blokk.
+Az Ansible masterről a `verify.sh` *F3* blokkja is ellenőrzi (jelszó tiltva, `hosts.allow`/`hosts.deny`, sudo).

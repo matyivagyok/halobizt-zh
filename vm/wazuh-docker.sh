@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Wazuh single-node Docker stack a Wazuh VM-en (Debian 12 cloud image), rootként.
-#   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | WAZUH_VER=4.14.11 bash
-# A végén létrehozza a /root/wazuh-netswitch.sh-t (átköltöztetés a VLAN20-ba).
+# Wazuh single-node Docker stack a Wazuh VM-en (Debian netinst telepítés után), ROOTKÉNT, a VM konzolján:
+#   wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | bash
+# (verzió felülírása: ... | WAZUH_VER=4.14.x bash)
+# A végén létrehozza a /root/wazuh-netswitch.sh-t (átköltöztetés a VLAN20-ba, docs/F5).
 set -euo pipefail
 WAZUH_VER=${WAZUH_VER:-4.14.11}
 export DEBIAN_FRONTEND=noninteractive
@@ -26,7 +27,7 @@ docker compose up -d
 # --- átköltöztető script a VLAN20-ba (31-wazuh-move.sh UTÁN futtasd) ---
 cat > /root/wazuh-netswitch.sh <<'NET'
 #!/usr/bin/env bash
-# Statikus IP a VLAN20-ban. Előtte a Proxmox hoston: proxmox/31-wazuh-move.sh
+# Statikus IP a VLAN20-ban. Előtte a Proxmox GUI-ban: VM -> Hardware -> Network Device -> vmbr2, VLAN Tag 20
 set -euo pipefail
 IP=${WAZUH_IP:-10.0.20.20/24}; GW=${WAZUH_GW:-10.0.20.1}; DNS=${DNS:-1.1.1.1}
 IF=$(ip -o link show | awk -F': ' '$2!="lo" && $2!~/^(docker|br-|veth)/{print $2; exit}')
@@ -48,8 +49,15 @@ EOF
   chmod 600 /etc/netplan/90-static.yaml
   netplan apply
 else
-  [ -f /etc/network/interfaces.d/50-cloud-init ] && mv /etc/network/interfaces.d/50-cloud-init /root/
-  cat > /etc/network/interfaces.d/90-static <<EOF
+  # ifupdown (Debian netinst): az egész /etc/network/interfaces újraírva
+  cp /etc/network/interfaces /root/interfaces.bak 2>/dev/null || true
+  rm -f /etc/network/interfaces.d/50-cloud-init
+  cat > /etc/network/interfaces <<EOF
+source /etc/network/interfaces.d/*
+
+auto lo
+iface lo inet loopback
+
 auto $IF
 iface $IF inet static
     address $IP

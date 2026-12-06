@@ -8,15 +8,9 @@ Az OPNsense-hez nincs script, mindent kézzel csinálunk. **Felelős: A. Cél: k
 
 ## A. VM létrehozása
 
-1. **ISO letöltése** a Proxmox shellben (a GUI *Download from URL* funkciója nem tudja kitömöríteni a `.bz2`-t):
-
-   ```bash
-   cd /var/lib/vz/template/iso
-   wget https://opnsense.c0urier.net/releases/26.7/OPNsense-26.7-dvd-amd64.iso.bz2
-   bunzip2 OPNsense-26.7-dvd-amd64.iso.bz2
-   ```
-
-   A legfrissebb stabil kiadás 26.7. Ha van újabb, írd át a verziót, a mirror lista itt van: <https://opnsense.org/download/>.
+1. **ISO feltöltése:** `local` storage → **ISO Images** → **Upload** → az otthon előkészített, már kicsomagolt `OPNsense-26.7-dvd-amd64.iso` (lásd [00](00-elokeszites.md)).
+   - A 8.1-es Proxmox GUI *Download from URL* funkciója nem tudja kitömöríteni a `.bz2`-t, ezért kell előre kicsomagolni.
+   - Ha nincs nálad az ISO: a Management VM böngészőjével töltsd le a <https://opnsense.org/download/> oldalról, csomagold ki (`bunzip2`), és ugyanebből a böngészőből töltsd fel a Proxmox GUI-ba.
 
 2. **Create VM** (jobb felső gomb):
 
@@ -98,7 +92,7 @@ Belépés: `root` / `student`. A konzol menü:
 
    A gateway és a DNS alapból az interfész címe lesz, ezt nem kell megadni. → Apply.
 3. **Hosts** → **+** (a Teszt foglalása, ez kell az F2 második szabályához):
-   - Host: `teszt`, IP address: **`10.0.40.50`**, Hardware address: **`BC:24:11:40:00:50`** (ezt a MAC-et a `20-clone-lxcs.sh` adja a Teszt LXC-nek) → Save → Apply.
+   - Host: `teszt`, IP address: **`10.0.40.50`**, Hardware address: **`BC:24:11:40:00:50`** (ezt a MAC-et a Teszt LXC klónozásakor kézzel adjuk meg, lásd [10 / 4](10-proxmox-alap.md)) → Save → Apply.
 
 > Ha az OPNsense-ben az ISC DHCP fut: Services → ISC DHCPv4 → [VLAN10] → Enable, Range from/to. A foglalás ott lent, a *Static mappings* résznél van.
 
@@ -121,7 +115,7 @@ Proxmox: Management VM → Hardware → Network Device → **VLAN Tag `10`**. A 
 
 - Interfaces → **Overview**: a VLAN10–40 *up*, a címek stimmelnek.
 - Services → Dnsmasq → **Leases**: a Management VM és a Teszt (10.0.40.50) megjelenik.
-- A klónok után a Proxmox shellben: `proxmox/20-clone-lxcs.sh` (ezt magától kiírja), vagy `tests/verify.sh` → *01 Hálózat* blokk.
+- A klónok után egy-egy CT konzolján: `ping -c1 10.0.X.1` és `ping -c1 1.1.1.1`. Később az Ansible masteren a `verify.sh` *F1* blokkja is ellenőrzi.
 
 | Tünet | Megoldás |
 |---|---|

@@ -1,90 +1,69 @@
 #!/usr/bin/env bash
-# A teljes ZH ellenőrzése a Proxmox hostról (pct exec). Nem módosít semmit,
-# csak ideiglenes nc listenereket indít. Kimenet: PASS/FAIL soronként.
-source "$(dirname "$0")/../proxmox/lib.sh"
-need_root
+# ZH ellenőrzés az ANSIBLE MASTERRŐL, student userként (Proxmox root nem kell):
+#   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/tests/verify.sh | bash
+# Amit innen nem lehet ellenőrizni (F2 nc tesztek, Teszt gép SSH), azt a végén kiírja kézi listaként.
+set -uo pipefail
+cd ~/ansible 2>/dev/null || { echo "Nincs ~/ansible – az Ansible masteren, student userként futtasd."; exit 1; }
 
 PASS_N=0; FAIL_N=0
 pass() { printf '\e[1;32mPASS\e[0m  %s\n' "$*"; PASS_N=$((PASS_N+1)); }
 fail() { printf '\e[1;31mFAIL\e[0m  %s\n' "$*"; FAIL_N=$((FAIL_N+1)); }
-t()    { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-tn()   { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }   # elvárt: NEM sikerül
-asst() { pct exec "$1" -- su - student -c "$2"; }
+t()  { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
+tn() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }  # elvárt: NEM sikerül
+a()  { ansible "$@" -o >/dev/null 2>&1; }
 
-ipof() { awk -v n="$1" '$2==n{print $4}' <<< "$LXCS"; }
-S1=$(ipof server1); S2=$(ipof server2); BA=$(ipof bastion); AN=$(ipof ansible); ZB=$(ipof zabbix)
-WZ=${WAZUH_IP%/*}
+S1=10.0.30.10; S2=10.0.30.20; BA=10.0.40.10; ZB=10.0.20.10; WZ=10.0.20.20; TE=10.0.40.50
 
-# nc teszt: listener a $1 CT-n a $2 porton, kliens a $3 CT-ről a $4 IP-re
-nc_try() {
-  local srv=$1 port=$2 cli=$3 ip=$4 rc
-  pct exec "$srv" -- timeout 8 nc -lp "$port" >/dev/null 2>&1 &
-  sleep 1
-  pct exec "$cli" -- nc -z -w3 "$ip" "$port"; rc=$?
-  wait 2>/dev/null || true
-  return $rc
-}
-
-echo "== 01 Hálózat =="
-check_net() {
-  local id=$1 name=$2 vlan=$3 ip=$4
-  t "$name: gateway 10.0.$vlan.1" pct exec "$id" -- ping -c1 -W2 "10.0.$vlan.1"
-  t "$name: internet (1.1.1.1)"   pct exec "$id" -- ping -c1 -W2 1.1.1.1
-  if [ "$ip" = dhcp ]; then
-    t "$name: DHCP cím a 10.0.$vlan.0/24-ből" bash -c "pct exec $id -- hostname -I | grep -q '10\.0\.$vlan\.'"
-  else
-    t "$name: fix IP $ip" bash -c "pct exec $id -- hostname -I | grep -qw '$ip'"
-  fi
-}
-each_lxc check_net
-t "Teszt foglalt címe $TESZT_IP" bash -c "pct exec $TESZT_ID -- hostname -I | grep -qw '$TESZT_IP'"
-t "Wazuh VM elérhető ($WZ)" pct exec "$ZABBIX_ID" -- ping -c1 -W2 "$WZ"
-
-echo "== 02 Tűzfal =="
-tn "VLAN40 -> VLAN20 TCP 10000 TILTVA (bastion -> zabbix)" nc_try "$ZABBIX_ID" 10000 "$BASTION_ID" "$ZB"
-t  "VLAN20 -> VLAN40 TCP 10000 engedve (zabbix -> bastion)" nc_try "$BASTION_ID" 10000 "$ZABBIX_ID" "$BA"
-tn "Teszt -> Ansible TCP 9000 TILTVA"                       nc_try "$ANSIBLE_ID" 9000 "$TESZT_ID" "$AN"
-t  "Bastion -> Ansible TCP 9000 engedve"                    nc_try "$ANSIBLE_ID" 9000 "$BASTION_ID" "$AN"
-
-echo "== 03 SSH és bastion =="
-t  "Teszt: ssh server1 (ProxyJump)" asst "$TESZT_ID" 'ssh -o BatchMode=yes -o ConnectTimeout=5 server1 hostname'
-t  "Teszt: ssh server2 (ProxyJump)" asst "$TESZT_ID" 'ssh -o BatchMode=yes -o ConnectTimeout=5 server2 hostname'
-tn "Teszt -> server1 közvetlenül TILTVA (TCP wrappers)" asst "$TESZT_ID" "ssh -o BatchMode=yes -o ConnectTimeout=5 student@$S1 true"
-t  "Bastion -> server1:22 TCP engedve" pct exec "$BASTION_ID" -- nc -z -w3 "$S1" 22
-for id in "$SERVER1_ID" "$SERVER2_ID" "$BASTION_ID"; do
-  t "CT $id: PasswordAuthentication no" bash -c "pct exec $id -- sshd -T | grep -qi '^passwordauthentication no'"
-  t "CT $id: student sudo" pct exec "$id" -- sudo -l -U student
-done
-for id in "$SERVER1_ID" "$SERVER2_ID"; do
-  t "CT $id: hosts.allow / hosts.deny" bash -c "pct exec $id -- grep -q '$BA' /etc/hosts.allow && pct exec $id -- grep -q ALL /etc/hosts.deny"
+echo "== F1 Hálózat =="
+t "saját IP 10.0.10.10"          sh -c "hostname -I | grep -qw 10.0.10.10"
+t "gateway 10.0.10.1"            ping -c1 -W2 10.0.10.1
+t "internet (1.1.1.1)"           ping -c1 -W2 1.1.1.1
+t "DNS (deb.debian.org)"         getent hosts deb.debian.org
+for ip in 10.0.20.1 10.0.30.1 10.0.40.1 $ZB $WZ $S1 $S2 $BA $TE; do
+  t "elérhető: $ip"              ping -c1 -W2 "$ip"
 done
 
-echo "== 04 Ansible =="
-t "inventory + playbookok a masteren" pct exec "$ANSIBLE_ID" -- test -f /home/student/ansible/inventory.ini -a -f /home/student/ansible/site.yml
-t "ansible all -m ping" asst "$ANSIBLE_ID" 'cd ~/ansible && ansible all -m ping'
-for ip in "$S1" "$S2"; do
-  t "Apache válaszol: http://$ip" pct exec "$ANSIBLE_ID" -- curl -fsI "http://$ip"
-done
-for id in "$SERVER1_ID" "$SERVER2_ID"; do
-  t "CT $id: apache2 enabled" pct exec "$id" -- systemctl is-enabled apache2
-done
-for id in "$SERVER1_ID" "$SERVER2_ID" "$BASTION_ID"; do
-  t "CT $id: htop, curl, operator user" bash -c "pct exec $id -- sh -c 'command -v htop && command -v curl && id operator'"
-done
-t "Bastion: tmux" pct exec "$BASTION_ID" -- sh -c 'command -v tmux'
+echo "== F2 Tűzfal (ami innen mérhető) =="
+t  "Ansible master -> Bastion:22 engedve"   nc -z -w3 $BA 22
+t  "Ansible master -> Zabbix:80 engedve"    nc -z -w3 $ZB 80
 
-echo "== 05 Zabbix és Wazuh =="
-t "zabbix-server fut" pct exec "$ZABBIX_ID" -- systemctl is-active zabbix-server
-t "Zabbix frontend válaszol" pct exec "$ZABBIX_ID" -- curl -fs -o /dev/null http://127.0.0.1/zabbix/
-for ip in "$S1" "$S2"; do
-  t "zabbix agent.ping $ip" bash -c "pct exec $ZABBIX_ID -- zabbix_get -s $ip -k agent.ping | grep -qx 1"
+echo "== F3 SSH és bastion =="
+for ip in $S1 $S2 $BA; do
+  out=$(ssh -o BatchMode=yes -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
+        -o ConnectTimeout=5 -o StrictHostKeyChecking=no student@$ip true 2>&1)
+  if grep -q 'Permission denied (publickey)' <<< "$out"; then pass "$ip: jelszavas belépés tiltva"; else fail "$ip: jelszavas belépés tiltva ($out)"; fi
 done
-t "Wazuh dashboard válaszol (https://$WZ)" pct exec "$ZABBIX_ID" -- curl -ks -o /dev/null "https://$WZ"
-for id in "$SERVER1_ID" "$SERVER2_ID"; do
-  t "CT $id: wazuh-agent aktív" pct exec "$id" -- systemctl is-active wazuh-agent
-  t "CT $id: wazuh-agent kapcsolódott" pct exec "$id" -- grep -q 'Connected to the server' /var/ossec/logs/ossec.log
-done
+t "server1+2: hosts.allow (bastion+ansible)" a webservers -m shell -a "grep -q '$BA' /etc/hosts.allow && grep -q 10.0.10.10 /etc/hosts.allow"
+t "server1+2: hosts.deny (ALL)"              a webservers -m shell -a "grep -q ALL /etc/hosts.deny"
+t "menedzselt gépeken sudo (become)"         a all -b -m command -a "true"
+
+echo "== F4 Ansible =="
+t "inventory.ini + site.yml a masteren"      test -f inventory.ini -a -f site.yml
+t "ansible all -m ping"                      a all -m ping
+t "webservers csoport: server1, server2"     sh -c "ansible webservers --list-hosts | grep -q server1 && ansible webservers --list-hosts | grep -q server2"
+t "accessservers csoport: bastion"           sh -c "ansible accessservers --list-hosts | grep -q bastion"
+t "htop + curl mindenhol"                    a all -m shell -a "command -v htop && command -v curl"
+t "operator user mindenhol"                  a all -m command -a "id operator"
+t "apache2 active+enabled (webservers)"      a webservers -m shell -a "systemctl is-active apache2 && systemctl is-enabled apache2"
+for ip in $S1 $S2; do t "HTTP 200: http://$ip" curl -fsI "http://$ip"; done
+t "tmux (accessservers)"                     a accessservers -m shell -a "command -v tmux"
+
+echo "== F5 Zabbix és Wazuh =="
+t "Zabbix frontend: http://$ZB/zabbix/"      curl -fs -o /dev/null "http://$ZB/zabbix/"
+t "Zabbix server port 10051"                 nc -z -w3 $ZB 10051
+t "zabbix-agent active (webservers)"         a webservers -m shell -a "systemctl is-active zabbix-agent"
+t "agent Server=10.0.20.10"                  a webservers -m shell -a "grep -q '^Server=10.0.20.10' /etc/zabbix/zabbix_agentd.conf"
+t "Wazuh dashboard: https://$WZ"             curl -ks -o /dev/null "https://$WZ"
+t "Wazuh agent port 1514"                    nc -z -w3 $WZ 1514
+t "wazuh-agent active (webservers)"          a webservers -b -m shell -a "systemctl is-active wazuh-agent"
+t "wazuh-agent kapcsolódott (webservers)"    a webservers -b -m shell -a "grep -q 'Connected to the server' /var/ossec/logs/ossec.log"
 
 echo
 printf 'Összesen: \e[1;32m%d PASS\e[0m, \e[1;31m%d FAIL\e[0m\n' "$PASS_N" "$FAIL_N"
-echo "Kézzel ellenőrizd még: Zabbix UI-ban server1/server2 zöld ZBX; Wazuh dashboardon 2 Active agent."
+cat <<'EOF'
+
+Kézzel még (docs/90-ellenorzes.md):
+  F2  nc párok: Zabbix<-Bastion :10000 TILTVA, Bastion<-Zabbix :10000 OK, Ansible<-Teszt :9000 TILTVA, Ansible<-Bastion :9000 OK
+  F3  Teszten (student): ssh server1 / ssh server2 megy; ssh student@10.0.30.10 közvetlenül elutasítva
+  F5  Zabbix UI: server1, server2 zöld ZBX · Wazuh dashboard: 2 Active agent
+EOF

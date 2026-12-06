@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Zabbix Server 7.0 LTS + MariaDB + Apache frontend, Debian 12/13 LXC-ben.
-# Futtatás: Proxmox hostról proxmox/50-zabbix-server.sh, vagy a CT-ben rootként:
+# Futtatás: a Zabbix CT KONZOLJÁBAN (Proxmox GUI), rootként:
 #   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/zabbix-server.sh | bash
 set -euo pipefail
 PASS=${PASS:-student}

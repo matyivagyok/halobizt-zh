@@ -1,0 +1,4 @@
+*.zip
+*.iso
+*.qcow2
+.ansible/

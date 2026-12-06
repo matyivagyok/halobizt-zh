@@ -1,0 +1,48 @@
+# 04 / Ansible master – alap playbook
+- name: Kozos beallitasok minden menedzselt gepen
+  hosts: all
+  become: true
+  tasks:
+    - name: htop es curl telepitese
+      ansible.builtin.apt:
+        name: [htop, curl]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: operator csoport (Debianon mar letezik, GID 37)
+      ansible.builtin.group:
+        name: operator
+        state: present
+
+    - name: operator felhasznalo
+      ansible.builtin.user:
+        name: operator
+        group: operator
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+- name: Webszerverek
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Apache2 telepitese
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+
+    - name: Apache2 inditasa es automatikus indulasa
+      ansible.builtin.service:
+        name: apache2
+        state: started
+        enabled: true
+
+- name: Hozzaferesi szerverek
+  hosts: accessservers
+  become: true
+  tasks:
+    - name: tmux telepitese
+      ansible.builtin.apt:
+        name: tmux
+        state: present

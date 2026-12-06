@@ -1,0 +1,90 @@
+# 05 / Zabbix es Wazuh agentek a ket szerveren
+# A Zabbix hostokat ezutan KEZZEL kell felvenni a Zabbix UI-ban (a feladat ezt keri).
+- name: Zabbix agent
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Zabbix repo csomag
+      ansible.builtin.apt:
+        deb: "https://repo.zabbix.com/zabbix/{{ zabbix_ver }}/debian/pool/main/z/zabbix-release/zabbix-release_latest_{{ zabbix_ver }}+debian{{ ansible_distribution_major_version }}_all.deb"
+
+    - name: zabbix-agent telepitese
+      ansible.builtin.apt:
+        name: zabbix-agent
+        state: present
+        update_cache: true
+
+    - name: Agent konfig
+      ansible.builtin.lineinfile:
+        path: /etc/zabbix/zabbix_agentd.conf
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+      loop:
+        - { key: Server, value: "{{ zabbix_server_ip }}" }
+        - { key: ServerActive, value: "{{ zabbix_server_ip }}" }
+        - { key: Hostname, value: "{{ inventory_hostname }}" }
+      notify: Restart zabbix-agent
+
+    - name: zabbix-agent fut es automatikusan indul
+      ansible.builtin.service:
+        name: zabbix-agent
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart zabbix-agent
+      ansible.builtin.service:
+        name: zabbix-agent
+        state: restarted
+
+- name: Wazuh agent
+  hosts: webservers
+  become: true
+  tasks:
+    - name: gnupg
+      ansible.builtin.apt:
+        name: gnupg
+        state: present
+
+    - name: Wazuh GPG kulcs
+      ansible.builtin.shell: >
+        curl -fsSL https://packages.wazuh.com/key/GPG-KEY-WAZUH |
+        gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import &&
+        chmod 644 /usr/share/keyrings/wazuh.gpg
+      args:
+        creates: /usr/share/keyrings/wazuh.gpg
+
+    - name: Wazuh apt repo
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main"
+        filename: wazuh
+        state: present
+
+    - name: wazuh-agent telepitese (regisztracio a managerhez)
+      ansible.builtin.apt:
+        name: "wazuh-agent={{ wazuh_agent_ver }}"
+        state: present
+        update_cache: true
+      environment:
+        WAZUH_MANAGER: "{{ wazuh_manager_ip }}"
+        WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
+
+    - name: Manager cim biztositasa az ossec.conf-ban
+      ansible.builtin.replace:
+        path: /var/ossec/etc/ossec.conf
+        regexp: "<address>[^<]*</address>"
+        replace: "<address>{{ wazuh_manager_ip }}</address>"
+      notify: Restart wazuh-agent
+
+    - name: wazuh-agent fut es automatikusan indul
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: Restart wazuh-agent
+      ansible.builtin.service:
+        name: wazuh-agent
+        state: restarted

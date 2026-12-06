@@ -1,0 +1,7 @@
+# Közös változók a playbookokhoz
+bastion_ip: 10.0.40.10
+ansible_master_ip: 10.0.10.10
+zabbix_server_ip: 10.0.20.10
+wazuh_manager_ip: 10.0.20.20
+zabbix_ver: "7.0"
+wazuh_agent_ver: "4.14.11-1"   # = a Wazuh manager verziója (vagy régebbi), soha nem újabb

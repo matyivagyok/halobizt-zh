@@ -1,0 +1,65 @@
+# 03 / SSH es bastion
+#  - Bastion, Server1, Server2: csak SSH-kulcsos belepes
+#  - Server1, Server2: SSH csak a Bastionrol es az Ansible masterrol (TCP wrappers)
+# FONTOS: csak akkor futtasd, ha az `ansible all -m ping` mar kulccsal megy!
+- name: Csak kulcsos SSH belepes
+  hosts: all
+  become: true
+  tasks:
+    - name: sshd drop-in (00- elotag -> ez nyer az 50-cloud-init.conf ellen)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-keyonly.conf
+        mode: "0644"
+        content: |
+          PubkeyAuthentication yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin prohibit-password
+      notify: Restart ssh
+
+    - name: sshd konfig szintaxis ellenorzese
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+- name: TCP wrappers a szervereken
+  hosts: webservers
+  become: true
+  tasks:
+    - name: libwrap jelen van (a Debian OpenSSH ezzel szur)
+      ansible.builtin.apt:
+        name: libwrap0
+        state: present
+
+    - name: /etc/hosts.allow
+      ansible.builtin.copy:
+        dest: /etc/hosts.allow
+        mode: "0644"
+        content: |
+          # sshd-session: OpenSSH 9.8+ ezen a neven is ellenoriz
+          sshd, sshd-session: {{ bastion_ip }}, {{ ansible_master_ip }}
+
+    - name: /etc/hosts.deny
+      ansible.builtin.copy:
+        dest: /etc/hosts.deny
+        mode: "0644"
+        content: |
+          sshd, sshd-session: ALL
+
+- name: Ellenorzes
+  hosts: all
+  become: true
+  tasks:
+    - name: Effektiv sshd beallitasok
+      ansible.builtin.shell: sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication) '
+      register: sshd_eff
+      changed_when: false
+
+    - name: Kiiras
+      ansible.builtin.debug:
+        var: sshd_eff.stdout_lines

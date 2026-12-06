@@ -2,7 +2,7 @@
 # Wazuh single-node Docker stack a Wazuh VM-en (Debian netinst telepítés után), ROOTKÉNT, a VM konzolján:
 #   wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | bash
 # (verzió felülírása: ... | WAZUH_VER=4.14.x bash)
-# A végén létrehozza a /root/wazuh-netswitch.sh-t (átköltöztetés a VLAN20-ba, docs/F5).
+# A végén létrehozza a /root/wazuh-netswitch.sh-t (átköltöztetés a VLAN20-ba, docs/C-monitoring.md).
 set -euo pipefail
 WAZUH_VER=${WAZUH_VER:-4.14.11}
 export DEBIAN_FRONTEND=noninteractive

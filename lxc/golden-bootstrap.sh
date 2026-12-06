@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Golden LXC template előkészítése. A golden CT KONZOLJÁBAN fut, rootként:
 #   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/golden-bootstrap.sh | bash
-# Utána a GUI-ban: Shutdown -> More -> Convert to template -> Clone (docs/10-proxmox-alap.md)
+# Utána a GUI-ban: Shutdown -> More -> Convert to template -> Clone (docs/B-lxc-ssh-ansible.md)
 set -euo pipefail
 PASS=${PASS:-student}
 export DEBIAN_FRONTEND=noninteractive

@@ -10,7 +10,7 @@ Az azonos színű kártyák egy VLAN-ba kerülnek: kék = 10, zöld = 20, lila =
 
 | Gép | VMID | Bridge / VLAN | IP / GW | Típus | RAM |
 |---|---|---|---|---|---|
-| R2 OPNsense | 100 | net0: vmbr1 (WAN) · net1: vmbr2 tag nélkül (LAN/trunk) | 192.168.1.50 · 10.0.0.1 + 10.0.X.1 | VM | 2 GB |
+| R2 OPNsense | 100 | net0: vmbr1 (WAN) · net1: vmbr2 tag nélkül (LAN/trunk) | 192.168.1.50 · 10.0.0.1 + 10.0.X.1 | VM, **az R1 klónja** ([F1](F1-opnsense-halozat.md)) | mint az R1 |
 | Ansible master | 111 | vmbr2, tag 10 | 10.0.10.10/24, gw 10.0.10.1 | LXC | 1 GB |
 | Management VM | (biztosított) | vmbr2, tag 10 | DHCP | VM | – |
 | Zabbix Server | 120 | vmbr2, tag 20 | 10.0.20.10/24, gw 10.0.20.1 | LXC | 2 GB |

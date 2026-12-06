@@ -14,9 +14,9 @@ Központi tudástár a ZH megírásához: a feladat, a beosztás, és minden lé
 
 | # | Oldal | Ki | Hogyan |
 |---|---|---|---|
-| 00 | [Előkészítés és beosztás](docs/00-elokeszites.md) | mindenki | otthoni teendők (OPNsense ISO!), az első 3 perc, idővonal |
+| 00 | [Előkészítés és beosztás](docs/00-elokeszites.md) | mindenki | otthoni teendők, az első 3 perc, idővonal |
 | 10 | [Proxmox alap](docs/10-proxmox-alap.md) | A, B, C | **GUI**: vmbr2, golden LXC → 6 klón, Wazuh VM (Debian netinst) |
-| F1 | [OPNsense és hálózat](docs/F1-opnsense-halozat.md) | A | **kézi**: VM, telepítés, VLAN-ok, IP-k, DHCP, pass szabályok |
+| F1 | [OPNsense és hálózat](docs/F1-opnsense-halozat.md) | A | **kézi**: R1 klónozása + gyári reset, VLAN-ok, IP-k, DHCP, pass szabályok |
 | F2 | [Tűzfal – R2](docs/F2-tuzfal.md) | A | **kézi**: 2 Reject szabály + nc tesztek |
 | F3 | [SSH és bastion](docs/F3-ssh-bastion.md) | B | kulcsok (`ssh-copy-id`), Teszt ProxyJump, TCP wrappers + kulcs-only (Ansible) |
 | F4 | [Ansible master](docs/F4-ansible.md) | B | ansible + playbookok a GitHubról, futtatás |
@@ -26,7 +26,7 @@ Központi tudástár a ZH megírásához: a feladat, a beosztás, és minden lé
 
 ## A lényeg egy bekezdésben
 
-Amíg **A** kézzel felhúzza és beállítja az OPNsense-t (kb. 25 perc), **B** és **C** már az R1 mögötti hálón (`vmbr1`) dolgozik, ahol az első perctől van internet. B egy golden LXC-t készít (egy script a konzolon), template-té alakítja, és GUI-ból klónozza a 6 gépet. C Debian netinstről telepíti a Wazuh VM-et, és indítja a Docker stacket, ez a leghosszabb letöltés. Amikor az OPNsense VLAN-ok készen vannak, a klónoknak és a Wazuh-nak már csak a hálózata változik. Az F3–F5 Ansible playbookokkal megy, a végén az Ansible masteren futó `verify.sh` PASS/FAIL-lel ellenőriz.
+Amíg **A** az R1-et klónozza, gyári alapra állítja, és kézzel beállítja R2-nek (kb. 20 perc), **B** és **C** már az R1 mögötti hálón (`vmbr1`) dolgozik, ahol az első perctől van internet. B egy golden LXC-t készít (egy script a konzolon), template-té alakítja, és GUI-ból klónozza a 6 gépet. C Debian netinstről telepíti a Wazuh VM-et, és indítja a Docker stacket, ez a leghosszabb letöltés. Amikor az OPNsense VLAN-ok készen vannak, a klónoknak és a Wazuh-nak már csak a hálózata változik. Az F3–F5 Ansible playbookokkal megy, a végén az Ansible masteren futó `verify.sh` PASS/FAIL-lel ellenőriz.
 
 ## Konzolba másolandó sorok
 
@@ -56,7 +56,7 @@ tests/verify.sh            # PASS/FAIL ellenőrzés az Ansible masterről
 | Komponens | Verzió | Hol állítható |
 |---|---|---|
 | Proxmox VE | 8.1 (labor) | – |
-| OPNsense | 26.7 (kicsomagolt ISO, feltöltve) | [F1](docs/F1-opnsense-halozat.md) A lépés |
+| OPNsense | amilyen az R1 (klón) | [F1](docs/F1-opnsense-halozat.md) A lépés |
 | LXC template | debian-12-standard | [10](docs/10-proxmox-alap.md) 2. lépés |
 | Wazuh VM OS | Debian netinst (aktuális) | [10](docs/10-proxmox-alap.md) 5. lépés |
 | Zabbix | 7.0 LTS | `lxc/zabbix-server.sh`, `ansible/group_vars/all.yml` |

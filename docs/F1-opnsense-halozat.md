@@ -2,43 +2,36 @@
 
 [← 10 Proxmox alap](10-proxmox-alap.md) · Következő: [F2 – Tűzfal](F2-tuzfal.md)
 
-Az OPNsense-hez nincs script, mindent kézzel csinálunk. **Felelős: A. Cél: kb. 25 perc** (telepítés 8–10 perc, konfiguráció 15 perc).
+Az OPNsense-hez nincs script, mindent kézzel csinálunk. Az R2 **az R1 klónja**, gyári alapállapotra visszaállítva, így nincs ISO és telepítés. **Felelős: A. Cél: kb. 20 perc** (klón + reset 5 perc, konfiguráció 15 perc).
 
 **A feladat:** az R2-n 4 VLAN (10, 20, 30, 40), az interfészek címe 10.0.X.1/24, minden VLAN-ban DHCP a 10.0.X.150–200 tartományból, és minden gép éri el az internetet.
 
-## A. VM létrehozása
+## A. Az R1 klónozása
 
-1. **ISO feltöltése:** `local` storage → **ISO Images** → **Upload** → az otthon előkészített, már kicsomagolt `OPNsense-26.7-dvd-amd64.iso` (lásd [00](00-elokeszites.md)).
-   - A 8.1-es Proxmox GUI *Download from URL* funkciója nem tudja kitömöríteni a `.bz2`-t, ezért kell előre kicsomagolni.
-   - Ha nincs nálad az ISO: a Management VM böngészőjével töltsd le a <https://opnsense.org/download/> oldalról, csomagold ki (`bunzip2`), és ugyanebből a böngészőből töltsd fel a Proxmox GUI-ba.
+1. Nézd meg az R1 VMID-jét, és hogy milyen hálózati kártyái vannak (VM → **Hardware**).
+2. Jobb klikk az R1-en → **Clone**:
+   - VM ID: **`100`** (ha foglalt, egy szabad ID), Name: `opnsense-r2`
+   - Mode: **Full Clone** (független másolat), Target storage: ahol van hely
+3. **Indítás ELŐTT** a klón (100) → **Hardware**:
+   - **net0** → Edit: Bridge **`vmbr1`**, VLAN Tag üres, **Disconnect ✓** → ez lesz a WAN
+   - **net1** → Edit: Bridge **`vmbr2`**, VLAN Tag üres (trunk), **Disconnect ✓** → ez lesz a LAN. Ha nincs net1: **Add → Network Device**, ugyanígy.
+   - Ha az R1-nek több NIC-je van, a fölöslegeseket a klónból töröld (Remove).
+   - **Options → Start at boot:** Yes
 
-2. **Create VM** (jobb felső gomb):
+   **Miért Disconnect?** A klón az R1 teljes konfigurációjával indul (ugyanazok az IP-k). Ha rögtön hálózatra kerülne, ütközne az R1-gyel. A kártyákat csak a reset és az új IP-k után kötjük vissza (C/4).
 
-   | Fül | Beállítás |
-   |---|---|
-   | General | VM ID `100`, Name `opnsense` |
-   | OS | ISO image: `OPNsense-26.7-dvd-amd64.iso`, Guest OS Type: **Other** |
-   | System | alapértelmezett |
-   | Disks | Bus: SCSI, Storage: `local-lvm`, **16 GB** |
-   | CPU | **2** core, Type: `host` |
-   | Memory | **2048** MB |
-   | Network | Bridge: **`vmbr1`**, Model: VirtIO, VLAN Tag: üres → ez lesz a WAN (`vtnet0`) |
+4. **Start** → **Console**.
 
-   A *Confirm* fülön a **Start after created** maradjon kikapcsolva.
+## B. Gyári alapállapot
 
-3. VM 100 → **Hardware → Add → Network Device**: Bridge **`vmbr2`**, Model VirtIO, **VLAN Tag üres** (trunk) → ez lesz a LAN (`vtnet1`).
-4. Options → **Start at boot**: Yes. Ezután **Start**.
+1. Belépés: `root` / az R1 jelszava (valószínűleg `student`, a laborjelszó).
+2. Konzol menü: **4) Reset to factory defaults** → `y` → a gép újraindul.
+3. Reset után a belépés: **`root` / `opnsense`** (gyári jelszó).
+4. Ha bootoláskor interfész-kiosztást kér (mert a gyári konfig más NIC-neveket vár), ott rögtön csináld meg a C/1 lépést.
 
-## B. Telepítés (Console)
-
-1. Login: **`installer`** / **`opnsense`**
-2. Billentyűzet: alapértelmezett → **Install (UFS)** → válaszd ki a 16 GB-os lemezt → erősítsd meg
-3. Root jelszó: **`student`** → **Complete Install** → **Reboot**
-4. Közben: Hardware → CD/DVD Drive → **Do not use any media**, hogy ne a telepítő induljon újra.
+> A NIC-ek neve a kártya típusától függ: VirtIO → `vtnet0`, `vtnet1`; Intel E1000 → `em0`, `em1`. A net0 mindig a kisebb sorszámú. Lent `vtnet`-tel írom, E1000 esetén `em`-et válassz.
 
 ## C. Interfészek és IP-k a konzolon
-
-Belépés: `root` / `student`. A konzol menü:
 
 1. **1) Assign interfaces**
    - *Do you want to configure LAGGs now?* → `n`
@@ -47,12 +40,14 @@ Belépés: `root` / `student`. A konzol menü:
 2. **2) Set interface IP address**
    - **WAN** (2): DHCP? `n` → IPv4: **`192.168.1.50`**, subnet bit count: **`24`**, upstream gateway: **`192.168.1.1`**, gateway DNS-nek? `y`. IPv6: `n`, nincs. HTTP-re váltás: `n`.
    - **LAN** (1): DHCP? `n` → **`10.0.0.1`** / **`24`**, gateway: Enter (nincs), IPv6: `n`. **DHCP server on LAN: `y`**, tartomány pl. `10.0.0.100`–`10.0.0.200`. Ez kell ahhoz, hogy a Management VM címet kapjon.
-3. **7) Ping host** → `1.1.1.1`. Ha válaszol, az OPNsense kijut az internetre.
+3. Ellenőrizd a konzol fejlécében: `WAN (vtnet0) -> 192.168.1.50`, `LAN (vtnet1) -> 10.0.0.1`.
+4. **Most kösd vissza a kártyákat:** Proxmox GUI → VM 100 → Hardware → net0 és net1 → Edit → **Disconnect ✗**.
+5. **7) Ping host** → `1.1.1.1`. Ha válaszol, az R2 kijut az internetre.
 
 ## D. Belépés a GUI-ba
 
 1. A Management VM NIC-je legyen a **`vmbr2`**-n, **tag nélkül**. A VM-ben újítsd meg a DHCP-t (vagy indítsd újra a hálózatot), 10.0.0.x címet kell kapnia.
-2. Böngészőben: **https://10.0.0.1** (a tanúsítvány-figyelmeztetést fogadd el) → `root` / `student`.
+2. Böngészőben: **https://10.0.0.1** (a tanúsítvány-figyelmeztetést fogadd el) → `root` / `opnsense`. Érdemes rögtön átírni `student`-re: System → Access → Users → root.
 3. Az első belépéskor elindul a **setup wizard**. Ugord át: bal felül az OPNsense logóra kattintva kilépsz belőle. Ha végigmész rajta, a WAN és a LAN beállításai maradjanak a fentiek.
 
 ## E. VLAN-ok, interfészek, címek
@@ -121,4 +116,5 @@ Proxmox: Management VM → Hardware → Network Device → **VLAN Tag `10`**. A 
 |---|---|
 | A VLAN-on nincs forgalom | Bridge VLAN-aware? Az OPNsense LAN NIC-jén (`vmbr2`) biztosan **nincs** tag? Ha minden stimmel: Interfaces → Settings → *VLAN Hardware Filtering* → Disable → reboot |
 | Van gateway, de nincs internet | WAN gateway 192.168.1.1? A VLAN-on van pass szabály? Outbound NAT Automatic? |
+| Az R1 vagy a labor hálózata furcsán viselkedik a klón indítása után | IP-ütközés: a klón kártyái nem voltak lecsatlakoztatva | R2: net0/net1 Disconnect ✓ → reset + új IP-k (B–C) → visszakötés |
 | A GUI elérhetetlen, miután a Management VM a VLAN10-be került | Nincs pass szabály a VLAN10-en → tedd vissza a VM-et tag nélkül, és vedd fel a szabályt |

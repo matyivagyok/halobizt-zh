@@ -6,9 +6,11 @@
 
 ## Otthon, a ZH előtt
 
-- [ ] **OPNsense ISO előkészítése:** a 8.1-es Proxmox GUI nem tudja kitömöríteni a `.bz2`-t. Ezért otthon töltsd le az `OPNsense-26.7-dvd-amd64.iso.bz2`-t (<https://opnsense.org/download/>), csomagold ki (7-Zip vagy `bunzip2`), és a kész **`.iso`**-t hozd magaddal a laptopodon (~2,2 GB). A ZH-n innen töltöd fel.
-- [ ] **Teljes próbakör** egy otthoni Proxmoxon, **nem root userrel** (Datacenter → Permissions → egy `PVEAdmin` vagy hasonló jogú user), hogy kiderüljön, mi megy a GUI-ból jogosultság nélkül. Mérjétek az időt.
-- [ ] **OPNsense kézi beállítása stopperrel:** [F1](F1-opnsense-halozat.md) + [F2](F2-tuzfal.md). Cél: 25 perc.
+- [ ] **Mindenki olvassa végig a saját oldalait** (A: F1, F2 · B: 10/2–4, F3, F4 · C: 10/5, F5), és jelölje meg, ami nem világos.
+- [ ] **Próbakör nem lesz**, így a scriptek élesben először a ZH-n futnak. Ezért:
+  - minden script **korán** induljon, hogy egy hiba még időben kiderüljön;
+  - mindegyik lépésnél ott a **kézi tartalék** – ha egy script elhasal, ne javítgasd, válts a kézi útra;
+  - a parancsokat innen **másold**, ne gépeld (kivéve a Wazuh VM noVNC konzolját).
 - [ ] **Wazuh verzió:** a ZH napján nézd meg itt: <https://documentation.wazuh.com/current/docker/wazuh-container.html>. Ha változott, írd át a repóban:
   - `vm/wazuh-docker.sh` → `WAZUH_VER`
   - `ansible/group_vars/all.yml` → `wazuh_agent_ver`
@@ -18,7 +20,8 @@
 
 | Mit nézz meg | Hol | Miért |
 |---|---|---|
-| Melyik bridge-en van az R1 (192.168.1.0/24)? | Node → System → **Network** | ez lesz a WAN (a doksiban `vmbr1`) |
+| Melyik bridge-en van az R1 LAN-ja (192.168.1.0/24)? | R1 → Hardware, Node → System → **Network** | ez lesz az R2 WAN-ja (a doksiban `vmbr1`) |
+| Mi az R1 VMID-je, milyen NIC-típusa van, és klónozható-e? | R1 → Hardware, jobb klikk → Clone látszik? | ebből lesz az R2 ([F1](F1-opnsense-halozat.md) A) |
 | Létre tudunk-e hozni bridge-et? | Node → System → Network → Create | ha nem, kérdezd az oktatót, van-e kész `vmbr2` / VLAN-aware bridge |
 | Melyik storage-ra mehetnek a lemezek, van-e elég hely? (a Wazuh-nak 50 GB) | Datacenter → **Storage**, node → Summary | |
 | Megvan-e a Management VM, és melyik bridge-en? | bal oldali fa | ezzel konfiguráljuk az OPNsense-t |
@@ -31,7 +34,7 @@ A párhuzamosítás a kulcs. Amíg **A** az OPNsense-t húzza fel, **B** és **C
 | Perc | A – OPNsense (F1, F2) | B – LXC-k, SSH, Ansible (F3, F4) | C – monitorozás (F5) |
 |---|---|---|---|
 | 0–3 | körülnézés (lásd fent), `vmbr2` létrehozása | Debian 12 CT template letöltése (GUI) | Debian netinst ISO letöltése (Download from URL) |
-| 3–12 | OPNsense ISO feltöltése, VM létrehozása, telepítés (F1 A–C) | golden CT (vmbr1) → konzol: `golden-bootstrap.sh` → template | Wazuh VM létrehozása, Debian telepítés indítása (vmbr1) |
+| 3–12 | R1 klónozása → gyári reset → konzolon IP-k (F1 A–C) | golden CT (vmbr1) → konzol: `golden-bootstrap.sh` → template | Wazuh VM létrehozása, Debian telepítés indítása (vmbr1) |
 | 12–28 | OPNsense GUI: VLAN-ok, IP-k, DHCP, szabályok (F1 D–G, F2) | 6 klón + hálózat beállítása (a VLAN-ok elkészülte előtt is mehet) | Debian telepítés vége → konzol: `wazuh-docker.sh` (image pull) |
 | 28–32 | Management VM → tag 10, ellenőrzés | a klónok gateway/internet ellenőrzése | Zabbix CT konzol: `zabbix-server.sh` |
 | 32–45 | nc tesztek (F2) | SSH kulcsok, Teszt config, Ansible telepítés → `site.yml`, `hardening.yml` | Wazuh VM → VLAN20 (GUI + `wazuh-netswitch.sh`) |

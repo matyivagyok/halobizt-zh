@@ -9,6 +9,8 @@ A Proxmoxon nincs root: minden gépbe a **GUI konzolon** lépsz be (`root` / `st
 | Tünet | Valószínű ok | Megoldás |
 |---|---|---|
 | Nem lehet bridge-et létrehozni | nincs `Sys.Modify` jog a node-on | kérdezd az oktatót, van-e kész LAN/VLAN bridge |
+| Az R1 nem klónozható (nincs jog / template / zárolt) | jogosultság | kérdezd az oktatót; végső esetben OPNsense ISO-ról telepítés (az ISO-t kicsomagolva kell feltölteni, a 8.1-es GUI nem bontja ki a `.bz2`-t) |
+| IP-ütközés az R1-gyel a klón indításakor | a klón NIC-jei nem voltak lecsatlakoztatva | [F1](F1-opnsense-halozat.md) A/3 és C/4 |
 | A golden CT nem éri el a netet | rossz bridge (nem az R1-é), foglalt 192.168.1.201, rossz gateway | CT → Network → Edit; `ping 192.168.1.1` a konzolon |
 | `curl: command not found` a golden CT-ben | a template-ben nincs curl | `apt-get update && apt-get install -y curl` (benne van a doksi sorában) |
 | A klónoknak nincs gateway-ük | az OPNsense-ben nincs VLAN / IP / pass szabály, a `vmbr2` nem VLAN-aware, vagy rossz a VLAN tag | [F1](F1-opnsense-halozat.md) E–G; CT → Network ellenőrzése |

@@ -18,7 +18,7 @@ echo "== F1 Hálózat =="
 t "saját IP 10.0.10.10"          sh -c "hostname -I | grep -qw 10.0.10.10"
 t "gateway 10.0.10.1"            ping -c1 -W2 10.0.10.1
 t "internet (1.1.1.1)"           ping -c1 -W2 1.1.1.1
-t "DNS (deb.debian.org)"         getent hosts deb.debian.org
+t "DNS (archive.ubuntu.com)"      getent hosts archive.ubuntu.com
 for ip in 10.0.20.1 10.0.30.1 10.0.40.1 $ZB $WZ $S1 $S2 $BA $TE; do
   t "elérhető: $ip"              ping -c1 -W2 "$ip"
 done

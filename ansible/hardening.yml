@@ -17,6 +17,12 @@
           PermitRootLogin prohibit-password
       notify: Restart ssh
 
+    - name: /run/sshd (Ubuntu 24.04 socket-aktivált ssh mellett hiányozhat, enélkül az sshd -t hibát ad)
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        mode: "0755"
+
     - name: sshd konfig szintaxis ellenorzese
       ansible.builtin.command: sshd -t
       changed_when: false
@@ -31,10 +37,11 @@
   hosts: webservers
   become: true
   tasks:
-    - name: libwrap jelen van (a Debian OpenSSH ezzel szur)
-      ansible.builtin.apt:
-        name: libwrap0
-        state: present
+    - name: Az sshd libwrap-pel van linkelve? (Ubuntu/Debian OpenSSH patch)
+      ansible.builtin.shell: ldd /usr/sbin/sshd /usr/lib/openssh/sshd-session 2>/dev/null | grep -c libwrap
+      register: libwrap
+      changed_when: false
+      failed_when: libwrap.stdout | int == 0
 
     - name: /etc/hosts.allow
       ansible.builtin.copy:

@@ -146,7 +146,7 @@ B jelzi, ha mind a 6 LXC fut. A konzolokat a Proxmox GUI-ban nyisd meg (CT → C
 | 4 | Ansible (111): `nc -lvp 9000` | Bastion (140): `nc -nv -w3 10.0.10.10 9000` | sikeres |
 | 5 | Server1 (130): `nc -lvp 10000` | Teszt (141): `nc -nv -w3 10.0.30.10 10000` | sikeres |
 
-Sikeres kapcsolódáskor a kliensen `open` látszik, és a begépelt szöveg átmegy. A tiltások itt látszanak: Firewall → Log Files → **Live View**.
+Ha `nc -lvp` hibát ad (*cannot use -p and -l*), openbsd netcat van: a figyelés legyen `nc -lv PORT`. Sikeres kapcsolódáskor a kliensen `open` vagy `succeeded` látszik, és a begépelt szöveg átmegy. A tiltások itt látszanak: Firewall → Log Files → **Live View**.
 
 Ha a 3-as nem tiltódik: Teszt konzol → `hostname -I`. Ha nem 10.0.40.50 a cím, javítsd a 11/2 szabályt erre a címre, vagy a 9/3 MAC-et.
 

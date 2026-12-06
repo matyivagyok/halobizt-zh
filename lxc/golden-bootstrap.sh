@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Golden LXC template előkészítése. A golden CT KONZOLJÁBAN fut, rootként:
+# Golden LXC template előkészítése (Ubuntu 24.04 LXC). A golden CT KONZOLJÁBAN fut, rootként:
 #   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/golden-bootstrap.sh | bash
 # Utána a GUI-ban: Shutdown -> More -> Convert to template -> Clone (docs/B-lxc-ssh-ansible.md)
 set -euo pipefail
@@ -8,9 +8,22 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "[golden] csomagok"
 apt-get update -q
-apt-get install -y -q openssh-server sudo python3 python3-apt curl wget gnupg ca-certificates \
-  netcat-traditional locales libwrap0 less
-sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen >/dev/null
+apt-get install -y -q openssh-server sudo python3 python3-apt curl wget gnupg ca-certificates locales less
+# nc: a feladat 'nc -lvp PORT' szintaxisát a netcat-traditional tudja (Ubuntun universe csomag)
+if apt-get install -y -q netcat-traditional; then
+  update-alternatives --set nc /bin/nc.traditional || true
+else
+  echo "[golden] FIGYELEM: netcat-traditional nem elérhető -> netcat-openbsd marad, ott: nc -lv PORT"
+  apt-get install -y -q netcat-openbsd
+fi
+[ -f /etc/locale.gen ] && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen en_US.UTF-8 >/dev/null 2>&1 || locale-gen >/dev/null
+# TCP wrappers: az OpenSSH (Debian/Ubuntu patch) libwrap-pel van linkelve?
+if ldd /usr/sbin/sshd /usr/lib/openssh/sshd-session 2>/dev/null | grep -q libwrap; then
+  echo "[golden] sshd libwrap: OK (hosts.allow/deny működni fog)"
+else
+  echo "[golden] FIGYELEM: az sshd nincs libwrap-pel linkelve -> a TCP wrappers nem fog szűrni!"
+fi
 
 echo "[golden] student user + sudo (az Ansible menedzselt gépeken kell; a klónok öröklik)"
 id student >/dev/null 2>&1 || useradd -m -s /bin/bash student
@@ -23,7 +36,7 @@ echo "[golden] klónonként egyedi SSH host kulcs (első bootkor generálódik)"
 cat > /etc/systemd/system/regen-ssh-hostkeys.service <<'UNIT'
 [Unit]
 Description=Regenerate SSH host keys on first boot
-Before=ssh.service
+Before=ssh.service ssh.socket
 ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
 [Service]
 Type=oneshot

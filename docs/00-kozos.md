@@ -30,7 +30,7 @@ Ezt **mindenki** olvassa el. Utána **csak a saját fájlodat** kövesd:
 |---|---|---|
 | A | Melyik bridge-en van az R1 LAN-ja (192.168.1.0/24)? Mi az R1 VMID-je és NIC-típusa? Lehet-e bridge-et létrehozni? | R1 → Hardware · Node → System → Network |
 | B | Melyik storage-ra mehetnek a lemezek, mennyi a szabad hely? Szabadok-e a 111–141 és a 900-as ID-k? | Datacenter → Storage · bal oldali fa |
-| C | Megvan-e a Management VM (ID, bridge)? Van-e a 121-es ID és 50 GB hely a Wazuh-nak? | bal oldali fa · Storage |
+| C | Megvan-e a Management VM (ID, bridge)? Van-e a 121-es ID és 50 GB hely a Wazuh-nak? Megvan-e már az Ubuntu Server 24.04 ISO a storage-on? | bal oldali fa · Storage → ISO Images |
 
 Ha az R1 LAN bridge-e **nem** `vmbr1`, mindenki fejben cserélje ki a saját fájljában.
 
@@ -52,9 +52,9 @@ Ezek a csapat szinkronpontjai. A fájlokban **[JEL n]** jelöli, hol kell szóln
 | Perc | A | B | C |
 |---|---|---|---|
 | 0–3 | körülnézés | körülnézés | körülnézés |
-| 3–5 | `vmbr2` → **[JEL 0]** | CT template letöltése | Debian netinst ISO letöltése |
-| 5–12 | R1 klón → gyári reset → konzolos IP-k | golden CT → bootstrap → template | Wazuh VM létrehozása, Debian telepítés |
-| 12–28 | OPNsense GUI: VLAN, IP, DHCP, szabályok, F2 → **[JEL 1]** | 6 klón + hálózatuk | Debian vége → `wazuh-docker.sh` (hosszú letöltés) |
+| 3–5 | `vmbr2` → **[JEL 0]** | Ubuntu 24.04 CT template letöltése | Ubuntu Server 24.04 ISO letöltése |
+| 5–12 | R1 klón → gyári reset → konzolos IP-k | golden CT → bootstrap → template | Wazuh VM létrehozása, Ubuntu telepítés |
+| 12–28 | OPNsense GUI: VLAN, IP, DHCP, szabályok, F2 → **[JEL 1]** | 6 klón + hálózatuk | Ubuntu vége → `wazuh-docker.sh` (hosszú letöltés) |
 | 28–35 | vár **[JEL 2]**-re | klónok ellenőrzése → **[JEL 2]** | Wazuh VM → VLAN20 · Zabbix script |
 | 35–45 | nc tesztek (F2) | kulcsok, Teszt config, Ansible, `site.yml`, `hardening.yml` | UI-k ellenőrzése → **[JEL 3]** |
 | 45–55 | segít | `monitoring.yml` → **[JEL 4]** | Zabbix hostok kézzel, Wazuh agentek |
@@ -69,7 +69,7 @@ A Management VM-en egyetlen grafikus felület van. **A** használja az OPNsense 
 
 ## Gépek és címek (mindenkinek)
 
-Az azonos színű kártyák egy VLAN-ba kerülnek: kék = 10, zöld = 20, lila = 30, narancs = 40.
+**Operációs rendszer mindenhol Ubuntu 24.04**: az LXC-k az `ubuntu-24.04-standard` template-ből, a Wazuh VM Ubuntu Server 24.04-ről, ahogy órán is. Az azonos színű kártyák egy VLAN-ba kerülnek: kék = 10, zöld = 20, lila = 30, narancs = 40.
 
 | Gép | VMID | Bridge / VLAN tag | IP | Ki csinálja |
 |---|---|---|---|---|

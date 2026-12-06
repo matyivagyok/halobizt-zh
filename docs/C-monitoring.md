@@ -2,7 +2,7 @@
 
 [← 00 Közös](00-kozos.md) · Csak ezt a fájlt kövesd, felülről lefelé.
 
-**A te dolgod:** Wazuh VM (Debian + Docker) · Zabbix Server telepítése a Zabbix CT-ben (a CT-t B klónozza) · a két host felvétele a Zabbix UI-ba **kézzel** · a Wazuh agentek ellenőrzése a dashboardon.
+**A te dolgod:** Wazuh VM (Ubuntu Server 24.04 + Docker) · Zabbix Server telepítése a Zabbix CT-ben (a CT-t B klónozza) · a két host felvétele a Zabbix UI-ba **kézzel** · a Wazuh agentek ellenőrzése a dashboardon.
 **Te adod:** [JEL 3]. **Te vársz:** [JEL 0] / [JEL 1] (a Wazuh VLAN20-ba költözéséhez), [JEL 2] (a Zabbix CT-hez), [JEL 4] (az agentekhez).
 
 **A feladatlap rád eső része (F5):**
@@ -15,10 +15,10 @@ A Wazuh Docker image-ek letöltése a ZH leghosszabb lépése, **ezzel kezdj**.
 
 ---
 
-## 1. Debian netinst ISO – 1 perc
+## 1. Ubuntu Server 24.04 ISO – 2 perc (letöltés ~3 GB)
 
 `local` → **ISO Images** → **Download from URL**:
-- URL: a <https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/> oldalon lévő **`debian-…-amd64-netinst.iso`** linkje (jobb klikk → link másolása)
+- URL: a <https://releases.ubuntu.com/24.04/> oldalon lévő **`ubuntu-24.04.x-live-server-amd64.iso`** linkje (jobb klikk → link másolása)
 - **Query URL** → **Download**
 
 ## 2. Wazuh VM – 2 perc
@@ -28,7 +28,7 @@ A Wazuh Docker image-ek letöltése a ZH leghosszabb lépése, **ezzel kezdj**.
 | Fül | Beállítás |
 |---|---|
 | General | VM ID **121**, Name `wazuh` |
-| OS | ISO: a Debian netinst, Guest OS: Linux |
+| OS | ISO: az Ubuntu Server 24.04, Guest OS: Linux |
 | System | alapértelmezett |
 | Disks | SCSI, **50 GB** |
 | CPU | **4** core, Type `host` |
@@ -36,37 +36,40 @@ A Wazuh Docker image-ek letöltése a ZH leghosszabb lépése, **ezzel kezdj**.
 | Network | Bridge **`vmbr1`** (ideiglenesen, itt már van internet), VirtIO |
 | Confirm | **Start after created ✓** |
 
-## 3. Debian telepítés – 10 perc
+## 3. Ubuntu Server telepítés – 8–10 perc
 
-VM 121 → **Console** → **Install** (szöveges):
+VM 121 → **Console** (a telepítő menüjében nyilakkal, Space-szel és Enterrel lehet mozogni):
 
-| Kérdés | Válasz |
+| Képernyő | Válasz |
 |---|---|
-| Language / location / keyboard | tetszőleges |
-| Hálózat | ha az R1 ad DHCP-t, maradhat. Ha nem: *Configure network manually* → `192.168.1.202/24`, gateway `192.168.1.1`, DNS `1.1.1.1` |
-| Hostname / domain | `wazuh` / üres |
-| Root jelszó | `student` |
-| User | `student` / `student` |
-| Partitioning | *Guided – use entire disk* → *All files in one partition* |
-| Mirror | alapértelmezett (`deb.debian.org`) |
-| **Software selection** | **CSAK** „SSH server” + „standard system utilities” (a desktop **NE**!) |
-| GRUB | igen, `/dev/sda` |
+| Language / Installer update | English · *Continue without updating* |
+| Keyboard | tetszőleges |
+| Type of install | **Ubuntu Server** (nem a minimized) |
+| Network | ha az R1 ad DHCP-t, maradhat. Ha nem: `ens18` → *Edit IPv4* → **Manual**: Subnet `192.168.1.0/24`, Address `192.168.1.202`, Gateway `192.168.1.1`, Name servers `1.1.1.1` |
+| Proxy / Mirror | üres / alapértelmezett (várd meg a mirror tesztet) |
+| Storage | *Use an entire disk* ✓ · **Set up this disk as an LVM group ✗** (LVM-mel csak a lemez egy részét használná, és a Docker image-ek nem férnének el) |
+| Profile | Your name `student`, Server name `wazuh`, Username `student`, Password `student` |
+| Ubuntu Pro | *Skip for now* |
+| SSH | **Install OpenSSH server ✓** |
+| Featured snaps | **semmit** ne jelölj ki (a docker snapet se!) |
 
-Reboot előtt: Hardware → CD/DVD Drive → **Do not use any media**.
+A telepítés végén: **Reboot Now**. Amikor a médium eltávolítását kéri: Hardware → CD/DVD Drive → **Do not use any media**, utána Enter.
 
 ## 4. Wazuh Docker stack – 2 perc gépelés + 10–15 perc letöltés
 
-VM 121 → Console → `root` / `student` → **gépeld be** (a noVNC-be nem lehet beilleszteni):
+VM 121 → Console → `student` / `student` → **gépeld be** (a noVNC-be nem lehet beilleszteni):
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | bash
+wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | sudo bash
 ```
+
+A sudo jelszava: `student`.
 
 A script feltelepíti a Dockert, beállítja a `vm.max_map_count`-ot, letölti a `wazuh-docker` repót (v4.14.11), legenerálja a tanúsítványokat, és elindítja a stacket. A végén megvárja, hogy a dashboard válaszoljon, és létrehozza a `/root/wazuh-netswitch.sh`-t.
 
 **Hagyd futni**, közben mehetsz tovább, amint jön a jel.
 
-<details><summary>Kézi tartalék</summary>
+<details><summary>Kézi tartalék (rootként: <code>sudo -i</code>)</summary>
 
 ```bash
 apt-get update && apt-get install -y curl git
@@ -101,13 +104,13 @@ A [`lxc/zabbix-server.sh`](../lxc/zabbix-server.sh) parancsai sorban. Ha a front
 Feltétel: a 4. lépés kiírta, hogy `[wazuh] OK`, **és** megvolt a [JEL 1].
 
 1. Proxmox GUI: VM 121 → Hardware → **Network Device** → Edit: Bridge **`vmbr2`**, VLAN Tag **`20`** → OK. Újraindítás nem kell.
-2. VM konzol (root):
+2. VM konzol:
 
    ```bash
-   bash /root/wazuh-netswitch.sh
+   sudo bash /root/wazuh-netswitch.sh
    ```
 
-   A végén ezt kell kiírnia: `OK: VLAN20 + internet`. Az új cím 10.0.20.20/24, a gateway 10.0.20.1.
+   A végén ezt kell kiírnia: `OK: VLAN20 + internet`. Az új cím 10.0.20.20/24, a gateway 10.0.20.1. A script a netplan konfigot cseréli le, és kikapcsolja a cloud-init hálózatkezelését, így a beállítás reboot után is megmarad.
 
 ## 7. Webes felületek ellenőrzése – 2 perc
 
@@ -156,9 +159,9 @@ zabbix_get -s 10.0.30.20 -k agent.ping     # 1
 
 | Tünet | Megoldás |
 |---|---|
-| A Debian telepítő nem talál mirrort | kézi hálózat: 192.168.1.202/24, gw 192.168.1.1, DNS 1.1.1.1 (jó bridge: az R1-é?) |
-| `wget: command not found` a VM-en | nem volt „standard system utilities” → `apt-get install -y wget ca-certificates` |
-| A Wazuh dashboard nem jön fel | `cd /root/wazuh-docker/single-node && docker compose ps` · `docker compose logs wazuh.indexer \| tail` · kell 8 GB RAM |
+| Az Ubuntu telepítő nem éri el a mirrort | kézi hálózat: 192.168.1.202/24, gw 192.168.1.1, DNS 1.1.1.1 (jó bridge: az R1-é?) |
+| Kevés a hely, a Docker elhasal | LVM-mel települt: `sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv` |
+| A Wazuh dashboard nem jön fel | `sudo -i; cd /root/wazuh-docker/single-node && docker compose ps` · `docker compose logs wazuh.indexer \| tail` · kell 8 GB RAM |
 | A netswitch után nincs háló | jó a VLAN tag (20)? Megvolt a [JEL 1]? `ip a`, `ip r` |
 | A Zabbix script hibát ad a repónál | van internet a CT-ben? (`ping 1.1.1.1`) · [JEL 1]/[JEL 2] megvolt? |
 | A Zabbix frontend hibát ír | `rm /etc/zabbix/web/zabbix.conf.php` → varázsló (DB jelszó: student) |

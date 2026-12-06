@@ -16,7 +16,7 @@ Központi tudástár a ZH-hoz. **Mindenkinek saját utasításfájlja van**, fel
 
 ![A ZH feladatlapja](docs/feladat.png)
 
-**Feltételek:** 100 perc, max. 3 fő. Saját anyag, internet és AI használható. **Csak az R1 adott**, minden mást nekünk kell felépíteni. A Management VM biztosított. Az azonos színű kártyák egy VLAN-ba kerülnek. Jelszó: `student`.
+**Feltételek:** 100 perc, max. 3 fő. Minden gép **Ubuntu 24.04** (ahogy órán). Saját anyag, internet és AI használható. **Csak az R1 adott**, minden mást nekünk kell felépíteni. A Management VM biztosított. Az azonos színű kártyák egy VLAN-ba kerülnek. Jelszó: `student`.
 
 > **A Proxmoxon nincs root és nincs node shell.** A Proxmox-lépések (bridge, VM, LXC, klón, NIC) a webes felületen mennek, scriptek csak a gépeken belül futnak (konzol → `curl … | bash`).
 
@@ -54,7 +54,7 @@ tests/verify.sh            # B: PASS/FAIL ellenőrzés az Ansible masterről
 |---|---|---|
 | Proxmox VE | 8.1 (labor) | – |
 | OPNsense (R2) | amilyen az R1 (klón + gyári reset) | – |
-| LXC template | debian-12-standard | B / 1 |
-| Wazuh VM OS | Debian netinst (aktuális) | C / 1 |
+| LXC template | **ubuntu-24.04-standard** | B / 1 |
+| Wazuh VM OS | **Ubuntu Server 24.04** (live-server ISO) | C / 1 |
 | Zabbix | 7.0 LTS | `lxc/zabbix-server.sh`, `ansible/group_vars/all.yml` |
 | Wazuh | 4.14.11 | `vm/wazuh-docker.sh`, `ansible/group_vars/all.yml` – a ZH napján ellenőrizd! |

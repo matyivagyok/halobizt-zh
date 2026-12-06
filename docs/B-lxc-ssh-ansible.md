@@ -11,9 +11,9 @@
 
 ---
 
-## 1. Debian 12 CT template – 1 perc
+## 1. Ubuntu 24.04 CT template – 1 perc
 
-Bal oldali fa → `local` → **CT Templates** → **Templates** → `debian-12-standard` → **Download**
+Bal oldali fa → `local` → **CT Templates** → **Templates** → `ubuntu-24.04-standard` → **Download**
 
 ## 2. Golden CT – 2 perc
 
@@ -22,7 +22,7 @@ Bal oldali fa → `local` → **CT Templates** → **Templates** → `debian-12-
 | Fül | Beállítás |
 |---|---|
 | General | CT ID **900**, Hostname `golden`, **Unprivileged ✓**, **Nesting ✓**, Password `student` |
-| Template | `debian-12-standard_…` |
+| Template | `ubuntu-24.04-standard_…` |
 | Disks | 8 GB |
 | CPU | 2 |
 | Memory | 1024 / swap 512 |
@@ -38,14 +38,17 @@ CT 900 → **Console** (xterm.js) → `root` / `student` → illeszd be:
 apt-get update && apt-get install -y curl && curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/golden-bootstrap.sh | bash
 ```
 
-Akkor jó, ha a végén ezt írja ki: `[golden] KÉSZ`.
+Akkor jó, ha a végén ezt írja ki: `[golden] KÉSZ`. Közben két sort is figyelj:
+- `sshd libwrap: OK` – enélkül a TCP wrappers (F3) nem szűrne. Ha FIGYELMEZTETÉS jön, szólj.
+- Ha a `netcat-traditional` nem elérhető, a `netcat-openbsd` marad. Ilyenkor az nc tesztekben a figyelés `nc -lv PORT` (`-p` nélkül), ezt mondd meg A-nak.
 
-A script telepíti: openssh-server, sudo, python3(-apt), curl, wget, gnupg, netcat-traditional, locales, libwrap0. Létrehozza a `student` usert (jelszó `student`, sudo NOPASSWD), beállítja, hogy minden klón első bootkor saját SSH host kulcsot kapjon, és kiüríti a machine-id-t.
+A script telepíti: openssh-server, sudo, python3(-apt), curl, wget, gnupg, locales, netcat-traditional (és `nc`-nek beállítja). Létrehozza a `student` usert (jelszó `student`, sudo NOPASSWD), beállítja, hogy minden klón első bootkor saját SSH host kulcsot kapjon, és kiüríti a machine-id-t.
 
 <details><summary>Kézi tartalék</summary>
 
 ```bash
-apt-get update && apt-get install -y openssh-server sudo python3 python3-apt curl wget gnupg netcat-traditional locales libwrap0
+apt-get update && apt-get install -y openssh-server sudo python3 python3-apt curl wget gnupg netcat-traditional locales
+update-alternatives --set nc /bin/nc.traditional
 useradd -m -s /bin/bash student && echo 'student:student' | chpasswd
 echo 'student ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/student && chmod 440 /etc/sudoers.d/student
 rm -f /etc/ssh/ssh_host_* ; truncate -s0 /etc/machine-id
@@ -158,7 +161,7 @@ ansible-playbook site.yml
 
 A `failed=0` a jó eredmény. A playbook mindenhova telepíti a htop+curl-t és létrehozza az operator usert, a webserversre apache2-t tesz (started+enabled), az accessserversre tmux-ot.
 
-> Debianon már létezik `operator` **csoport**, ezért a playbook `group: operator`-ral hozza létre a usert. Enélkül a `useradd: group operator exists` hibával állna le.
+> Ubuntun (és Debianon) már létezik `operator` **csoport** (GID 37), ezért a playbook `group: operator`-ral hozza létre a usert. Enélkül a `useradd: group operator exists` hibával állna le.
 
 ## 11. F3 – hardening.yml – 1 perc
 
@@ -191,7 +194,7 @@ echo "sshd, sshd-session: 10.0.40.10, 10.0.10.10" > /etc/hosts.allow
 echo "sshd, sshd-session: ALL" > /etc/hosts.deny
 # Bastion, Server1, Server2 konzol (root) – csak ha a kulcs már működik!
 printf 'PubkeyAuthentication yes\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
-sshd -t && systemctl restart ssh
+mkdir -p /run/sshd && sshd -t && systemctl restart ssh
 ```
 </details>
 
@@ -227,6 +230,8 @@ A FAIL sorokat javítsd, vagy szólj annak, akié a gép.
 
 | Tünet | Megoldás |
 |---|---|
+| `sshd -t`: *Missing privilege separation directory: /run/sshd* | Ubuntu 24.04 socket-aktivált ssh: `mkdir -p /run/sshd` (a `hardening.yml` már csinálja) |
+| `nc -lvp`: *cannot use -p and -l* | openbsd netcat van: `nc -lv PORT`, vagy `apt-get install -y netcat-traditional && update-alternatives --set nc /bin/nc.traditional` |
 | A golden CT nem éri el a netet | `ping 192.168.1.1`; jó bridge (az R1-é)? foglalt a .201? |
 | A klónnak nincs gateway-e | jó VLAN tag? A [JEL 1] megvolt? (A OPNsense) |
 | A Teszt nem 10.0.40.50-et kap | CT 141 → Network → MAC = `BC:24:11:40:00:50`? → `reboot` |

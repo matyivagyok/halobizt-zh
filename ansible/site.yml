@@ -10,7 +10,7 @@
         update_cache: true
         cache_valid_time: 3600
 
-    - name: operator csoport (Debianon mar letezik, GID 37)
+    - name: operator csoport (Ubuntun/Debianon mar letezik, GID 37)
       ansible.builtin.group:
         name: operator
         state: present

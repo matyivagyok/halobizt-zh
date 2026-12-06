@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zabbix Server 7.0 LTS + MariaDB + Apache frontend, Debian 12/13 LXC-ben.
+# Zabbix Server 7.0 LTS + MariaDB + Apache frontend, Ubuntu 24.04 (vagy Debian 12/13) LXC-ben.
 # Futtatás: a Zabbix CT KONZOLJÁBAN (Proxmox GUI), rootként:
 #   curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/lxc/zabbix-server.sh | bash
 set -euo pipefail
@@ -8,16 +8,18 @@ ZABBIX_VER=${ZABBIX_VER:-7.0}
 export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
 
-echo "[zabbix] repo (Debian $VERSION_ID)"
-DEB="zabbix-release_latest_${ZABBIX_VER}+debian${VERSION_ID}_all.deb"
-curl -fsSLo "/tmp/$DEB" "https://repo.zabbix.com/zabbix/${ZABBIX_VER}/debian/pool/main/z/zabbix-release/$DEB"
+echo "[zabbix] repo ($ID $VERSION_ID)"
+# ubuntu -> ...+ubuntu24.04_all.deb ; debian -> ...+debian12_all.deb
+DEB="zabbix-release_latest_${ZABBIX_VER}+${ID}${VERSION_ID}_all.deb"
+curl -fsSLo "/tmp/$DEB" "https://repo.zabbix.com/zabbix/${ZABBIX_VER}/${ID}/pool/main/z/zabbix-release/$DEB"
 dpkg -i "/tmp/$DEB"
 apt-get update -q
 
 echo "[zabbix] csomagok"
 apt-get install -y -q zabbix-server-mysql zabbix-frontend-php zabbix-apache-conf \
   zabbix-sql-scripts zabbix-agent zabbix-get mariadb-server locales
-sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen >/dev/null
+[ -f /etc/locale.gen ] && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen en_US.UTF-8 >/dev/null 2>&1 || locale-gen >/dev/null
 systemctl enable --now mariadb
 
 if ! mysql -uroot -e 'use zabbix' 2>/dev/null; then

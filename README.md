@@ -1,72 +1,60 @@
-# halobizt-zh – Hálózat- és rendszerbiztonság gyakorlati ZH, scriptelve
+# halobizt-zh – Hálózat- és rendszerbiztonság gyakorlati ZH
 
-Az R1-en kívül minden ebből a repóból áll fel. Kiinduló állapot: Proxmox VE 8.x, az R1 a `vmbr1` mögött (192.168.1.0/24, internettel), és valószínűleg egy Management VM.
+Központi tudástár a ZH megírásához: a feladat, a beosztás, és minden lépés sorban, scripttel és kézi tartalékkal együtt.
 
-## A trükk
+## A feladat
 
-Amíg A az OPNsense-t telepíti, B és C **az R1 mögötti hálón (`vmbr1`)** már dolgozik. Itt az első perctől van internet, ezért senki nem vár senkire:
+![A ZH feladatlapja](docs/feladat.png)
 
-- **B** felépíti a golden LXC template-et (minden alapcsomaggal), és ebből klónozza a 6 LXC-t.
-- **C** cloud image-ből elindítja a Wazuh VM-et, és azonnal húzza a Docker image-eket (ez a leghosszabb lépés).
+**Feltételek:** 100 perc, legfeljebb 3 fő csapatonként. Saját anyag, internet és AI használható. A Proxmox alapállapotban indul: **csak az R1 adott**, minden mást nekünk kell felépíteni. A grafikus Management VM biztosított. Az azonos színű kártyák egy VLAN-ba kerülnek. Laborjelszó: `student`.
 
-A VLAN-ba költözés a végén csak egy `pct set` / `qm set` parancs.
+## Útmutató – ebben a sorrendben
 
-## Előkészítés (otthon, a ZH előtt)
-
-1. (A GitHub felhasználónév már be van írva: `matyivagyok`.)
-2. Készítsd el az `opnsense/config.xml`-t → lásd: [opnsense/README.md](opnsense/README.md)
-3. Egyszer futtasd végig az egészet egy otthoni Proxmoxon (próbakör, mérd az időt).
-4. A ZH napján nézd meg a Wazuh aktuális verzióját, és ha változott, írd át a `config.env`-ben és az `ansible/group_vars/all.yml`-ben.
-
-## A ZH-n – repó a Proxmox hostra
-
-```bash
-cd /root
-wget -qO- https://github.com/matyivagyok/halobizt-zh/archive/refs/heads/main.tar.gz | tar xz
-cd halobizt-zh-main
-nano config.env        # bridge-nevek, storage, ideiglenes IP-k (192.168.1.201/.202 szabad?)
-chmod +x proxmox/*.sh tests/*.sh
-```
-
-## Sorrend és beosztás
-
-| Perc | A – hálózat (01, 02) | B – LXC-k, SSH, Ansible (03, 04) | C – monitorozás (05) |
+| # | Oldal | Ki | Hogyan |
 |---|---|---|---|
-| 0–2 | `proxmox/00-bridge.sh` | | |
-| 2–12 | `proxmox/01-opnsense-vm.sh` → telepítés a konzolon | `proxmox/10-golden-lxc.sh` (vmbr1) | `proxmox/30-wazuh-vm.sh` (vmbr1) → konzol: `wazuh-docker.sh` (curl) |
-| 12–18 | konzol: LAN IP → Management VM → **restore config.xml** → reboot | várja a VLAN-okat | image pull fut |
-| 18–22 | Management VM → tag 10 | `proxmox/20-clone-lxcs.sh` | `proxmox/50-zabbix-server.sh` |
-| 22–30 | ellenőrzés: `tests/verify.sh` 01–02 rész | `proxmox/40-ssh-keys.sh` → `proxmox/41-ansible-master.sh` | `proxmox/31-wazuh-move.sh` → VM konzol: `bash /root/wazuh-netswitch.sh` |
-| 30–40 | segít | masteren: `ansible-playbook site.yml hardening.yml` | Zabbix UI: server1/server2 felvétele **kézzel** |
-| 40–50 | | masteren: `ansible-playbook monitoring.yml` | Wazuh dashboard: 2 Active agent |
-| 50– | **mindenki: `tests/verify.sh`** → a FAIL sorok javítása | | |
+| 00 | [Előkészítés és beosztás](docs/00-elokeszites.md) | mindenki | otthoni teendők, a ZH első 3 perce, idővonal |
+| 10 | [Proxmox alap](docs/10-proxmox-alap.md) | A, B, C | vmbr2, golden LXC template, 6 klón, Wazuh VM (script) |
+| F1 | [OPNsense és hálózat](docs/F1-opnsense-halozat.md) | A | **kézi**: VM, telepítés, VLAN-ok, IP-k, DHCP, pass szabályok |
+| F2 | [Tűzfal – R2](docs/F2-tuzfal.md) | A | **kézi**: 2 Reject szabály + nc tesztek |
+| F3 | [SSH és bastion](docs/F3-ssh-bastion.md) | B | kulcsok (script), TCP wrappers + kulcs-only (Ansible) |
+| F4 | [Ansible master](docs/F4-ansible.md) | B | inventory + playbookok |
+| F5 | [Zabbix és Wazuh](docs/F5-zabbix-wazuh.md) | C | szerverek (script), agentek (Ansible), Zabbix hostok (kézi) |
+| 90 | [Ellenőrzés és bemutatás](docs/90-ellenorzes.md) | mindenki | `tests/verify.sh` + kézi lista + mit mutass |
+| 99 | [Hibaelhárítás](docs/99-hibaelharitas.md) | – | gyakori hibák, SSH-alagút ha nincs Management VM |
 
-Az Ansible masteren:
+## A lényeg egy bekezdésben
+
+Amíg **A** kézzel felhúzza és beállítja az OPNsense-t (kb. 25 perc), **B** és **C** már az R1 mögötti hálón (`vmbr1`) dolgozik, ahol az első perctől van internet. B felépít egy golden LXC template-et, C cloud image-ből elindítja a Wazuh VM-et, és azonnal indul a Docker image-ek letöltése. Amikor a VLAN-ok készen vannak, a 6 LXC klónozása 2 perc. Az F3–F5 Ansible playbookokkal megy, a végén a `tests/verify.sh` minden pontot PASS/FAIL-lel ellenőriz.
+
+## Gyors parancslista (Proxmox shell, rootként)
 
 ```bash
-pct enter 111
-su - student
-cd ~/ansible
-ansible all -m ping
-ansible-playbook site.yml          # 04
-ansible-playbook hardening.yml     # 03 – csak ha a ping már kulccsal megy!
-ansible-playbook monitoring.yml    # 05 agentek
+cd /root && wget -qO- https://github.com/matyivagyok/halobizt-zh/archive/refs/heads/main.tar.gz | tar xz
+cd halobizt-zh-main && chmod +x proxmox/*.sh tests/*.sh && nano config.env
+
+proxmox/00-bridge.sh          # A   vmbr2 VLAN-aware            -> utána F1, F2 kézzel
+proxmox/10-golden-lxc.sh      # B   golden template (vmbr1)
+proxmox/30-wazuh-vm.sh        # C   Wazuh VM (vmbr1) -> konzol: wazuh-docker.sh
+# --- amikor az OPNsense VLAN-ok készen vannak ---
+proxmox/20-clone-lxcs.sh      # B   6 LXC a VLAN-okba
+proxmox/31-wazuh-move.sh      # C   Wazuh -> VLAN20 -> konzol: wazuh-netswitch.sh
+proxmox/40-ssh-keys.sh        # B   kulcsok, sudo, Teszt ProxyJump
+proxmox/41-ansible-master.sh  # B   ansible + playbookok a masterre
+proxmox/50-zabbix-server.sh   # C   Zabbix Server
+# Ansible masteren: site.yml, hardening.yml, monitoring.yml
+# Zabbix UI: server1, server2 kézzel
+tests/verify.sh               # mindenki
 ```
-
-## Mi marad kézi munka (a feladat szerint vagy technikai okból)
-
-- OPNsense telepítő + konzolos interfész-kiosztás + a config.xml visszaállítása
-- Wazuh VM konzol: a `wazuh-docker.sh` és a `wazuh-netswitch.sh` futtatása (a Proxmox host nem éri el a VM-et SSH-n)
-- Zabbix UI: a két host felvétele (Data collection → Hosts → Create host, template: *Linux by Zabbix agent*, interface: Agent `10.0.30.x:10050`)
 
 ## Repó szerkezet
 
 ```
+README.md                  # ez az oldal
 config.env                 # minden változó egy helyen (VMID, IP, bridge, verziók)
+docs/                      # lépésenkénti útmutatók (00, 10, F1–F5, 90, 99) + feladat.png
 proxmox/                   # a Proxmox hoston fut, rootként
   lib.sh                   #   közös függvények
   00-bridge.sh             #   vmbr2 VLAN-aware
-  01-opnsense-vm.sh        #   OPNsense ISO + VM
   10-golden-lxc.sh         #   alap LXC template (vmbr1-en, internettel)
   20-clone-lxcs.sh         #   6 LXC klónozása a végleges VLAN-okba
   30-wazuh-vm.sh           #   Wazuh VM cloud image-ből (vmbr1-en)
@@ -74,20 +62,18 @@ proxmox/                   # a Proxmox hoston fut, rootként
   40-ssh-keys.sh           #   kulcsok, sudo, Teszt ProxyJump config
   41-ansible-master.sh     #   ansible telepítés + ansible/ másolása a masterre
   50-zabbix-server.sh      #   lxc/zabbix-server.sh futtatása a Zabbix CT-ben
-lxc/zabbix-server.sh       # Zabbix 7.0 + MariaDB + Apache (varázsló nélkül)
+lxc/zabbix-server.sh       # Zabbix 7.0 LTS + MariaDB + Apache (varázsló nélkül)
 vm/wazuh-docker.sh         # Docker + wazuh-docker single-node + netswitch script
-ansible/                   # site.yml (04), hardening.yml (03), monitoring.yml (05)
-opnsense/                  # config.xml + elkészítési útmutató
+ansible/                   # site.yml (F4), hardening.yml (F3), monitoring.yml (F5)
 tests/verify.sh            # minden feladat PASS/FAIL ellenőrzése
 ```
 
-## Ha valami elakad
+## Verziók
 
-| Tünet | Valószínű ok |
-|---|---|
-| A golden CT nem éri el a netet | rossz `WAN_BR` / `GOLDEN_TEMP_IP` / `TEMP_GW` a `config.env`-ben, vagy az IP foglalt |
-| A klónoknak nincs gw-je | OPNsense: nincs VLAN / IP / pass szabály, vagy a `vmbr2` nem VLAN-aware |
-| `pct clone` hiba (linked clone) | `CLONE_FULL=1` a `config.env`-ben |
-| `ansible ping` UNREACHABLE | lefutott a `40-ssh-keys.sh`? A hardening után csak a 10.0.10.10-ről megy |
-| A Zabbix frontend hibát ír | `rm /etc/zabbix/web/zabbix.conf.php`, és végig kell menni a varázslón (DB jelszó: student) |
-| A Wazuh agent nem Active | az agent nem lehet újabb verziójú, mint a manager; `/var/ossec/logs/ossec.log` |
+| Komponens | Verzió | Hol állítható |
+|---|---|---|
+| Proxmox VE | 8.x | – |
+| OPNsense | 26.7 | [F1](docs/F1-opnsense-halozat.md) A lépés |
+| LXC template | debian-12-standard | `config.env` |
+| Zabbix | 7.0 LTS | `config.env`, `ansible/group_vars/all.yml` |
+| Wazuh | 4.14.11 | `config.env`, `ansible/group_vars/all.yml` – a ZH napján ellenőrizd! |

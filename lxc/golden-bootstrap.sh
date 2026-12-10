@@ -41,7 +41,8 @@ echo "[golden] klónonként egyedi SSH host kulcs (első bootkor generálódik)"
 cat > /etc/systemd/system/regen-ssh-hostkeys.service <<'UNIT'
 [Unit]
 Description=Regenerate SSH host keys on first boot
-Before=ssh.service ssh.socket
+# FONTOS: ssh.socket-et NEM szabad ide írni -> ordering cycle (basic.target), a boot 'initializing'-ben ragad
+Before=ssh.service
 ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
 [Service]
 Type=oneshot

@@ -236,7 +236,7 @@ A FAIL sorokat javítsd, vagy szólj annak, akié a gép.
 | `systemctl is-system-running` → `initializing` marad, fekete konzol | régi golden-bootstrap hibája (ordering cycle). A klón konzolján (Console mode: shell): `systemctl disable regen-ssh-hostkeys; ssh-keygen -A; reboot` |
 | A golden CT nem éri el a netet | `ping 192.168.1.1`; jó bridge (az R1-é)? foglalt a .201? |
 | A klónnak nincs gateway-e | jó VLAN tag? A [JEL 1] megvolt? (A OPNsense) |
-| A Teszt nem 10.0.40.50-et kap | CT 141 → Network → MAC = `BC:24:11:40:00:50`? → `reboot` |
+| A Teszt nem kap IP-t / nem 10.0.40.50-et kap | előbb: `systemctl restart systemd-networkd; sleep 5; hostname -I` (ha a CT előbb indult, mint hogy A elkészült a DHCP-vel). Ha így sem: CT 141 → Network → MAC = `BC:24:11:40:00:50`? → `reboot` |
 | Az `ssh-copy-id` a Tesztről a szerverre nem megy | előbb `ssh-copy-id bastion` |
 | `ansible ping` UNREACHABLE | Ansible masterről `ssh student@10.0.30.10` – kér jelszót? → `ssh-copy-id` újra |
 | Kizártad magad a hardening után | a cél konzolján (GUI, root): `rm /etc/ssh/sshd_config.d/00-keyonly.conf && systemctl restart ssh` → kulcs → `hardening.yml` újra |

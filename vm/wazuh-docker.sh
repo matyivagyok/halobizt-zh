@@ -29,7 +29,12 @@ echo "vm.max_map_count=262144" > /etc/sysctl.d/99-wazuh-max-map-count.conf
 cd /root
 [ -d wazuh-docker ] || git clone --depth 1 https://github.com/wazuh/wazuh-docker.git -b "v${WAZUH_VER}"
 cd wazuh-docker/single-node
-[ -f config/wazuh_indexer_ssl_certs/root-ca.pem ] || docker compose -f generate-indexer-certs.yml run --rm generator
+if [ ! -f config/wazuh_indexer_ssl_certs/root-ca.pem ]; then
+  # a generator konténer néha nem nulla kóddal lép ki (pl. "find: command not found"), pedig a tanúsítványok elkészülnek
+  docker compose -f generate-indexer-certs.yml run --rm generator || true
+fi
+[ -f config/wazuh_indexer_ssl_certs/root-ca.pem ] || { echo "[wazuh] HIBA: nem készültek el a tanúsítványok"; exit 1; }
+echo "[wazuh] tanúsítványok OK"
 echo "[wazuh] docker compose up (az image-ek letöltése néhány perc)"
 docker compose up -d
 

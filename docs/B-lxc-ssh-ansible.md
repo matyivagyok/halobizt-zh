@@ -62,8 +62,6 @@ CT 900 → **Shutdown** → **More → Convert to template**
 
 ## 5. A 6 klón – 10 perc (a [JEL 0] után)
 
-C ráér ekkor: nyugodtan add át neki néhányat (pl. 120, 130, 131), ugyanezzel a táblázattal.
-
 Gépenként:
 
 1. Jobb klikk a **900**-on → **Clone**: **VM ID**, **Hostname**, Mode **Linked Clone** → Clone

@@ -20,6 +20,7 @@ Ezt **mindenki** olvassa el. Utána **csak a saját fájlodat** kövesd:
 - **A Proxmoxon nincs root és nincs node shell.** Minden Proxmox-lépés a webes felületen megy, scriptek csak a gépeken belül futnak (konzol → `curl … | bash`).
 - **Jelszó mindenhol:** `student`.
 - **A parancsokat másold, ne gépeld.** Az LXC-k konzolja (Console → **xterm.js**) tud beillesztést. A VM-ek noVNC konzolja nem, ott gépelni kell.
+- **Fekete LXC konzol:** nyomj Enter-t. Ha így is fekete marad: CT → Options → **Console mode: `shell`**, majd nyisd újra a konzolt.
 - **Ha egy script elhasal, ne javítgasd.** Válts a fájlodban lévő kézi tartalékra, és szólj.
 - **Próbakör nem volt**, a scriptek élesben először most futnak. Ezért mindent korán indítsunk.
 - **Ne nyúlj más gépéhez.** Ha segíteni kell, szólj annak, akié.

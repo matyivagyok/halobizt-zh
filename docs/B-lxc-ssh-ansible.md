@@ -232,6 +232,7 @@ A FAIL sorokat javítsd, vagy szólj annak, akié a gép.
 |---|---|
 | `sshd -t`: *Missing privilege separation directory: /run/sshd* | Ubuntu 24.04 socket-aktivált ssh: `mkdir -p /run/sshd` (a `hardening.yml` már csinálja) |
 | `nc -lvp`: *cannot use -p and -l* | openbsd netcat van: `nc -lv PORT`, vagy `apt-get install -y netcat-traditional && update-alternatives --set nc /bin/nc.traditional` |
+| A CT konzolja fekete, csak a kurzor villog | nyomj **Enter**-t; ha marad: CT → **Options → Console mode → `shell`** → Console újranyitása (root shell jelszó nélkül). Nézd meg az **Options → Features**-ben, hogy a `nesting=1` megvan-e. |
 | A golden CT nem éri el a netet | `ping 192.168.1.1`; jó bridge (az R1-é)? foglalt a .201? |
 | A klónnak nincs gateway-e | jó VLAN tag? A [JEL 1] megvolt? (A OPNsense) |
 | A Teszt nem 10.0.40.50-et kap | CT 141 → Network → MAC = `BC:24:11:40:00:50`? → `reboot` |

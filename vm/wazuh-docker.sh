@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wazuh single-node Docker stack a Wazuh VM-en (Ubuntu Server 24.04), a VM konzolján:
+# Wazuh single-node Docker stack a kész Docker VM-en (103, Ubuntu 24.04), a VM konzolján:
 #   wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | sudo bash
 # (verzió felülírása: ... | WAZUH_VER=4.14.x bash)
 # A végén létrehozza a /root/wazuh-netswitch.sh-t (átköltöztetés a VLAN20-ba, docs/C-monitoring.md).
@@ -10,8 +10,17 @@ export DEBIAN_FRONTEND=noninteractive
 echo "[wazuh] alapcsomagok + docker"
 apt-get update -q
 apt-get install -y -q curl git ca-certificates
-command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
+if command -v docker >/dev/null; then
+  echo "[wazuh] Docker már fent van: $(docker --version)"
+else
+  curl -fsSL https://get.docker.com | sh
+fi
 systemctl enable --now docker
+if ! docker compose version >/dev/null 2>&1; then
+  echo "[wazuh] docker compose plugin hiányzik -> telepítés"
+  apt-get install -y -q docker-compose-plugin || apt-get install -y -q docker-compose-v2
+fi
+docker compose version
 
 echo "[wazuh] vm.max_map_count"
 sysctl -w vm.max_map_count=262144

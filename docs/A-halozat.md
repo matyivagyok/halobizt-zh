@@ -23,17 +23,21 @@ Ha nincs jogod hozzá: kérdezd az oktatót, van-e kész VLAN-aware bridge, és 
 
 > **[JEL 0] → B, C:** „vmbr2 kész”
 
-## 2. Az R1 klónozása – 2 perc
+## 2. Az R2 VM: az R1 klónja – 2 perc
 
-1. Jobb klikk az **R1**-en → **Clone**:
-   - VM ID: **`100`** (ha foglalt, egy szabad ID), Name: `opnsense-r2`
-   - Mode: **Full Clone**, Target storage: ahol van hely
-2. **Indítás ELŐTT** a klón (100) → **Hardware**:
+Az R1 a **`100 (OPNSense1)`**. Az R2 VMID-je **`102`** legyen (órán ez volt az `OPNSense2`).
+
+- **Ha a ZH-n már van `102 (OPNSense2)`:** a klónozást hagyd ki, de a lenti Hardware-beállítások és a gyári reset (3.) ugyanúgy kellenek.
+- **Ha nincs:** jobb klikk a **100 (OPNSense1)**-en → **Clone**: VM ID **`102`**, Name `OPNSense2`, Mode: **Full Clone**, Target storage: ahol van hely.
+
+Ezután:
+
+1. **Indítás ELŐTT** az R2 (102) → **Hardware**:
    - **net0** → Edit: Bridge **`vmbr1`**, VLAN Tag üres, **Disconnect ✓** (ez a WAN)
    - **net1** → Edit: Bridge **`vmbr2`**, VLAN Tag üres, **Disconnect ✓** (ez a LAN/trunk). Ha nincs net1: **Add → Network Device**, ugyanígy.
    - Ha több NIC van, a fölöslegeseket a klónból töröld.
-3. **Options → Start at boot:** Yes
-4. **Start** → **Console**
+2. **Options → Start at boot:** Yes
+3. **Start** → **Console**
 
 > **Miért Disconnect?** A klón az R1 IP-ivel indul. Ha hálózatra kerülne, ütközne az R1-gyel. A kártyákat csak az 5. lépésben kötjük vissza.
 
@@ -58,12 +62,12 @@ Ha nincs jogod hozzá: kérdezd az oktatót, van-e kész VLAN-aware bridge, és 
 
 ## 5. Kártyák visszakötése + internet-teszt – 1 perc
 
-1. Proxmox GUI → VM 100 → Hardware → **net0** és **net1** → Edit → **Disconnect ✗**
+1. Proxmox GUI → VM **102** → Hardware → **net0** és **net1** → Edit → **Disconnect ✗**
 2. Konzol: **7) Ping host** → `1.1.1.1` → válaszolnia kell
 
 ## 6. Belépés a GUI-ba – 2 perc
 
-1. **Management VM** → Hardware → Network Device → Bridge **`vmbr2`**, **VLAN Tag üres**. A VM-ben újítsd meg a DHCP-t (vagy indítsd újra), 10.0.0.x címet kell kapnia.
+1. **Management VM (101)** → Hardware → Network Device: most a `vmbr1`-en van (R1 LAN) → Edit: Bridge **`vmbr2`** (vagy az 1. lépés bridge-e), **VLAN Tag üres**. A VM-ben újítsd meg a DHCP-t (vagy indítsd újra), 10.0.0.x címet kell kapnia.
 2. Management VM böngésző: **https://10.0.0.1** → tanúsítvány elfogadása → `root` / `opnsense`
 3. A **setup wizardból** lépj ki (bal felül az OPNsense logó).
 4. System → Access → Users → root → jelszó: **`student`** → Save
@@ -131,7 +135,7 @@ Ugyanez a **VLAN20, VLAN30, VLAN40** interfészen is, mindig a saját `net`-jév
 
 ## 12. Management VM a VLAN10-be – 1 perc
 
-Proxmox: Management VM → Hardware → Network Device → **VLAN Tag `10`**. A VM-ben újítsd meg a DHCP-t, 10.0.10.15x címet kell kapnia. A GUI innentől: **https://10.0.10.1**.
+Proxmox: Management VM (101) → Hardware → Network Device → **VLAN Tag `10`**. A VM-ben újítsd meg a DHCP-t, 10.0.10.15x címet kell kapnia. A GUI innentől: **https://10.0.10.1**.
 
 > **[JEL 1] → B, C:** „VLAN-ok, DHCP, szabályok kész, a Management VM a VLAN10-ben”
 > Ezután a Management VM-et C is használja (Zabbix/Wazuh UI) – egyeztessetek.
@@ -167,4 +171,4 @@ Ha a 3-as nem tiltódik: Teszt konzol → `hostname -I`. Ha nem 10.0.40.50 a cí
 | Van gateway, de nincs internet | WAN gateway 192.168.1.1? Pass szabály a VLAN-on? NAT Automatic? *Block private* kikapcsolva? |
 | A GUI elérhetetlen, miután a Management VM a VLAN10-be került | nincs pass szabály a VLAN10-en → VM vissza tag nélkül, szabály felvétele |
 | A Teszt nem 10.0.40.50-et kap | Dnsmasq Hosts MAC ≠ a CT MAC-je (B: CT 141 → Network) |
-| Az R1 nem klónozható | kérdezd az oktatót; tartalék: OPNsense ISO-ról telepítés (kicsomagolt `.iso` feltöltése, a 8.1-es GUI nem bontja ki a `.bz2`-t) |
+| Az R1 (100) nem klónozható | kérdezd az oktatót; tartalék: OPNsense ISO-ról telepítés (kicsomagolt `.iso` feltöltése, a 8.1-es GUI nem bontja ki a `.bz2`-t) |

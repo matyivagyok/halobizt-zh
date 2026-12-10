@@ -28,9 +28,9 @@ Ezt **mindenki** olvassa el. Utána **csak a saját fájlodat** kövesd:
 
 | Ki | Mit néz meg | Hol |
 |---|---|---|
-| A | Melyik bridge-en van az R1 LAN-ja (192.168.1.0/24)? Mi az R1 VMID-je és NIC-típusa? Lehet-e bridge-et létrehozni? | R1 → Hardware · Node → System → Network |
+| A | R1 = 100 (OPNSense1)? Van-e már 102 (OPNSense2)? Melyik bridge az R1 LAN-ja (várhatóan `vmbr1`), milyen a NIC-típus? Van-e accounthoz tartozó bridge, vagy létrehozható-e? | 100 → Hardware · Node → System → Network |
 | B | Melyik storage-ra mehetnek a lemezek, mennyi a szabad hely? Szabadok-e a 111–141 és a 900-as ID-k? | Datacenter → Storage · bal oldali fa |
-| C | Megvan-e a Management VM (ID, bridge)? Van-e a 121-es ID és 50 GB hely a Wazuh-nak? Megvan-e már az Ubuntu Server 24.04 ISO a storage-on? | bal oldali fa · Storage → ISO Images |
+| C | Megvan-e a Management VM (101) és a Docker VM (103)? Indítsd el a 103-at, lépj be, nézd meg: OS, IP, internet, `docker --version` ([C 1](C-monitoring.md)) | bal oldali fa · 103 → Console |
 
 Ha az R1 LAN bridge-e **nem** `vmbr1`, vagy A egy meglévő, accounthoz tartozó bridge-et használ `vmbr2` helyett, mindenki fejben cserélje ki a saját fájljában.
 
@@ -54,9 +54,9 @@ Ezek a csapat szinkronpontjai. A fájlokban **[JEL n]** jelöli, hol kell szóln
 | Perc | A | B | C |
 |---|---|---|---|
 | 0–3 | körülnézés | körülnézés | körülnézés |
-| 3–5 | `vmbr2` → **[JEL 0]** | Ubuntu 24.04 CT template letöltése | Ubuntu Server 24.04 ISO letöltése |
-| 5–12 | R1 klón → gyári reset → konzolos IP-k | golden CT → bootstrap → template | Wazuh VM létrehozása, Ubuntu telepítés |
-| 12–28 | OPNsense GUI: VLAN, IP, DHCP, szabályok, F2 → **[JEL 1]** | 6 klón + hálózatuk | Ubuntu vége → `wazuh-docker.sh` (hosszú letöltés) |
+| 3–5 | `vmbr2` → **[JEL 0]** | Ubuntu 24.04 CT template letöltése | Docker VM (103) indítása, ellenőrzés |
+| 5–12 | R2 (102): klón/meglévő → gyári reset → konzolos IP-k | golden CT → bootstrap → template | `wazuh-docker.sh` a 103-on (hosszú letöltés) |
+| 12–28 | OPNsense GUI: VLAN, IP, DHCP, szabályok, F2 → **[JEL 1]** | 6 klón + hálózatuk (C átvállalhat néhányat) | segít B-nek a klónokban, közben fut a Wazuh letöltés |
 | 28–35 | vár **[JEL 2]**-re | klónok ellenőrzése → **[JEL 2]** | Wazuh VM → VLAN20 · Zabbix script |
 | 35–45 | nc tesztek (F2) | kulcsok, Teszt config, Ansible, `site.yml`, `hardening.yml` | UI-k ellenőrzése → **[JEL 3]** |
 | 45–55 | segít | `monitoring.yml` → **[JEL 4]** | Zabbix hostok kézzel, Wazuh agentek |
@@ -75,11 +75,12 @@ A Management VM-en egyetlen grafikus felület van. **A** használja az OPNsense 
 
 | Gép | VMID | Bridge / VLAN tag | IP | Ki csinálja |
 |---|---|---|---|---|
-| R2 OPNsense | 100 | net0 `vmbr1` · net1 `vmbr2` (tag nélkül) | 192.168.1.50 · 10.0.0.1 · 10.0.X.1 | A |
-| Management VM | (adott) | `vmbr2` / 10 | DHCP | A |
+| R1 OPNSense1 | **100** (adott) | WAN: uplink · LAN: `vmbr1` | 192.168.1.1 | – |
+| R2 OPNSense2 | **102** | net0 `vmbr1` · net1 `vmbr2` (tag nélkül) | 192.168.1.50 · 10.0.0.1 · 10.0.X.1 | A |
+| Management VM | **101** (adott, 4 GB, most `vmbr1`) | → `vmbr2` / 10 | DHCP | A |
 | Ansible master | 111 | `vmbr2` / 10 | 10.0.10.10 | B |
 | Zabbix Server | 120 | `vmbr2` / 20 | 10.0.20.10 | B (klón), C (telepítés) |
-| Wazuh Server | 121 | `vmbr2` / 20 (eleinte `vmbr1`) | 10.0.20.20 (eleinte 192.168.1.202) | C |
+| Wazuh Server | **103 „Docker”** (adott, 8 GB, 4 vCPU, 50 GB) | → `vmbr2` / 20 (eleinte `vmbr1`) | 10.0.20.20 (eleinte R1 DHCP) | C |
 | Server1 | 130 | `vmbr2` / 30 | 10.0.30.10 | B |
 | Server2 | 131 | `vmbr2` / 30 | 10.0.30.20 | B |
 | Bastion | 140 | `vmbr2` / 40 | 10.0.40.10 | B |

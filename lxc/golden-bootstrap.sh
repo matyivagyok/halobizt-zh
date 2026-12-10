@@ -19,7 +19,12 @@ fi
 [ -f /etc/locale.gen ] && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen en_US.UTF-8 >/dev/null 2>&1 || locale-gen >/dev/null
 # TCP wrappers: az OpenSSH (Debian/Ubuntu patch) libwrap-pel van linkelve?
-if ldd /usr/sbin/sshd /usr/lib/openssh/sshd-session 2>/dev/null | grep -q libwrap; then
+# (fájlonként: az sshd-session csak OpenSSH 9.8+-ban létezik; Ubuntu 24.04 = 9.6, ott nincs)
+LIBWRAP=no
+for b in /usr/sbin/sshd /usr/lib/openssh/sshd-session; do
+  [ -x "$b" ] && ldd "$b" 2>/dev/null | grep -q libwrap && LIBWRAP=yes
+done
+if [ "$LIBWRAP" = yes ]; then
   echo "[golden] sshd libwrap: OK (hosts.allow/deny működni fog)"
 else
   echo "[golden] FIGYELEM: az sshd nincs libwrap-pel linkelve -> a TCP wrappers nem fog szűrni!"

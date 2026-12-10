@@ -85,7 +85,7 @@ Ha a Linked Clone nem engedélyezett: **Full Clone**.
 Mind a 6 CT konzolján (`root` / `student`):
 
 ```bash
-hostname -I; ping -c1 -W2 10.0.X.1; ping -c1 -W2 1.1.1.1
+hostname -I; ping -c1 -W2 $(ip r | awk '/default/{print $3}'); ping -c1 -W2 1.1.1.1
 ```
 
 A Tesztnek a **10.0.40.50** címet kell kapnia. Ha nem azt kapja: `reboot`, ha úgy sem, szólj A-nak (MAC-foglalás).

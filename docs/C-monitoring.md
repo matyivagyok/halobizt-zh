@@ -62,7 +62,7 @@ A telepítés végén: **Reboot Now**. Amikor a médium eltávolítását kéri:
 VM 121 → Console → `student` / `student` → **gépeld be** (a noVNC-be nem lehet beilleszteni):
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/matyivagyok/halobizt-zh/main/vm/wazuh-docker.sh | sudo bash
 ```
 
 A sudo jelszava: `student`.
